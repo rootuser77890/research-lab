@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Research Lab | Learning dashboard</title>
+<link rel="stylesheet" href="style.css">
+<body id="home">
+<header><nav><strong><span>✳</span> Research Lab</strong>
+<a href="#home">Home</a><a href="#learn">Lessons</a><a href="#experiments">Experiments</a><a href="#notes">Notes</a>
+<button id="theme" aria-label="Switch color theme">☾</button></nav></header>
+<main>
+<section class="hero">
+<div><small>WEB DEVELOPMENT &nbsp; / &nbsp; 01</small>
+<h1>My first website</h1>
+<p>Explore how a page works, one small edit at a time.</p>
+<a class="cta" href="#learn" id="start">Start learning →</a></div>
+<svg viewBox="0 0 400 260" aria-hidden="true">
+<defs><pattern id="grid" width="17" height="17" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#48776d" opacity=".45"/></pattern>
+<pattern id="lines" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(32)"><path d="M0 0V6" stroke="#142f36" stroke-width="2"/></pattern></defs>
+<rect width="400" height="260" fill="url(#grid)"/>
+<g stroke="#142f36" stroke-width="2.5" transform="rotate(-22 200 130)">
+<ellipse cx="200" cy="130" rx="177" ry="43" fill="none"/>
+<circle cx="200" cy="130" r="90" fill="#ffb378"/>
+<path d="M200 40a90 90 0 0 1 0 180Q300 134 200 40" fill="url(#lines)" stroke="none"/>
+<path d="M23 130a177 43 0 0 0 354 0" fill="none"/>
+<circle cx="64" cy="158" r="12" fill="#fffdf3"/>
+<circle cx="312" cy="97" r="7" fill="#142f36"/></g>
+<path d="M75 26q0 26 24 26-24 0-24 26 0-26-24-26 24 0 24-26M320 173q0 32 30 32-30 0-30 32 0-32-30-32 30 0 30-32" fill="#142f36"/>
+</svg></section>
+<section id="learn"><div class="row"><h2>Learning path</h2><label id="count" for="progress"></label><progress id="progress" max="3"></progress></div>
+<div class="cards">
+<article><b>&lt;/&gt;</b><h3>HTML</h3><p>Change “My first website” in index.html and save the file. Watch the heading update.</p><a href="https://developer.mozilla.org/en-US/docs/Learn_web_development/Getting_started/Your_first_website/Creating_the_content">HTML guide ↗</a><label><input type="checkbox"> Completed</label></article>
+<article><b>✎</b><h3>CSS</h3><p>Open style.css and change the hero color from #bcebdc to #ffe2ad. Save to see the difference.</p><a href="https://developer.mozilla.org/en-US/docs/Learn_web_development/Getting_started/Your_first_website/Styling_the_content">CSS guide ↗</a><label><input type="checkbox"> Completed</label></article>
+<article><b>JS</b><h3>JavaScript</h3><p>Try the counter below. In script.js change the step from 1 to 5, save and try again.</p><a href="https://developer.mozilla.org/en-US/docs/Learn_web_development/Getting_started/Your_first_website/Adding_interactivity">JavaScript guide ↗</a><label><input type="checkbox"> Completed</label></article>
+</div></section>
+<div class="bottom">
+<article id="experiments"><small>EXPERIMENT 01</small><h2>Click counter</h2><p>Predict the next number, then click Add.</p><div class="row"><output id="result">0</output><button id="add">Add</button><button id="reset">Reset</button></div></article>
+<article id="notes"><h2>Lab notes</h2><textarea aria-label="Lab notes" placeholder="What changed when you saved?"></textarea><p id="status">Notes and progress stay in this browser.</p></article>
+</div></main>
+<script src="script.js"></script>
+</body></html>
