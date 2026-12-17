@@ -1,28 +1,370 @@
-// Change this number for the counter experiment.
-const step = 1;
-const find = selector => document.querySelector(selector);
-const result = find('#result');
-find('#add').onclick = () => result.value = Number(result.value) + step;
-find('#reset').onclick = () => result.value = 0;
-
-// Keep your work in this browser across page reloads.
-const boxes = [...document.querySelectorAll('input')];
-const notes = find('textarea');
-const saved = JSON.parse(localStorage.getItem('lab') || '{}');
-notes.value = saved.notes || '';
-document.body.classList.toggle('dark', !!saved.dark);
-boxes.forEach((box,i) => box.checked = !!saved.done?.[i]);
-function update(){
-  const done = boxes.map(box => box.checked);
-  const total = done.filter(Boolean).length;
-  const dark = document.body.classList.contains('dark');
-  find('#progress').value = total;
-  find('#count').textContent = total + ' of 3 complete';
-  find('#theme').textContent = dark ? '☀' : '☾';
-  find('#start').textContent = total === 3 ? 'Review lessons →' : total ? 'Continue learning →' : 'Start learning →';
-  localStorage.setItem('lab', JSON.stringify({done, dark, notes:notes.value}));
+const $=q=>document.querySelector(q), all=q=>[...document.querySelectorAll(q)];
+const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
+const uid=()=>crypto.randomUUID();
+const unique=a=>[...new Set(a)];
+const icons={
+ library:'M3 4v16M8 4v16m5-15 4-1 4 15-4 1z', source:'M9 15l6-6M7 11l-2 2a4 4 0 0 0 6 6l2-2m4-4 2-2a4 4 0 0 0-6-6l-2 2',
+ note:'M4 3h16v13l-5 5H4zM15 21v-5h5M8 8h8M8 12h5', overlap:'M15 12a6 6 0 1 1-12 0 6 6 0 1 1 12 0M21 12a6 6 0 1 1-12 0 6 6 0 1 1 12 0',
+ grid:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+ canvas:'M2 3h6v6H2zM16 15h6v6h-6zM8 6q6 0 4 6t4 6',right:'M4 12h16m-6-6 6 6-6 6'
+};
+const icon=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[k]}"/></svg>`;
+const palette=['#6caa91','#cd8d64','#8890c4','#d4b366','#af83ac','#669db6'];
+function example(){
+ const subjects=['Ecology','Astronomy','Neuroscience'].map((name,i)=>({id:'s'+i,name,color:i,sample:true}));
+ const topics=[
+ ['How do forests share resources?',['networks','symbiosis']],
+ ['How does gravity shape galaxies?',['structure','gravity']],
+ ['How do neurons exchange signals?',['networks','signals']]
+ ].map(([name,tags],i)=>({id:'t'+i,s:'s'+i,name,tags,sample:true}));
+ const cards=[
+ {id:'a',t:'t0',kind:'source',name:'Mycorrhiza',url:'https://en.wikipedia.org/wiki/Mycorrhiza',take:'Mycorrhizae are associations between fungi and plant roots.',tags:['symbiosis']},
+ {id:'b',t:'t1',kind:'source',name:'Galaxies · NASA Science',url:'https://science.nasa.gov/universe/galaxies/',take:'Gravity binds stars, gas and dust together in galaxies.',tags:['gravity']},
+ {id:'c',t:'t2',kind:'source',name:'Synapse',url:'https://en.wikipedia.org/wiki/Synapse',take:'Synapses allow neurons to pass signals to other cells.',tags:['signals']},
+ {id:'d',t:'t0',kind:'note',name:'Connections below ground',body:'A **fungal network** can link the roots of multiple plants. Which resources move along those links? [source:a]',summary:['Roots associate with fungi.','A network can connect different plants.','A connection alone does not establish a benefit.'],tags:['networks']},
+ {id:'e',t:'t2',kind:'note',name:'A network of signals',body:'At a **synapse**, a cell can pass a signal to another cell. [source:c]\n\nCompare this with [note:d].',tags:['networks']}
+ ].map(c=>({...c,sample:true}));
+ const old=JSON.parse(localStorage.getItem('lab')||'{}');
+ if(old.notes?.trim()){
+ subjects.push({id:'old',name:'Earlier notes',color:3});
+ topics.push({id:'legacy',s:'old',name:'What was I exploring?',tags:[]});
+ cards.push({id:uid(),t:'legacy',kind:'note',name:'Quick notes',body:old.notes,tags:[]});
+ }
+ return {subjects,topics,cards,edges:[['d','e']],positions:{}};
 }
-boxes.forEach(box => box.onchange = update);
-notes.oninput = update;
-find('#theme').onclick = () => { document.body.classList.toggle('dark'); update(); };
-update();
+let db=JSON.parse(localStorage.getItem('research-v1')||'null')||example();
+const by=id=>[...db.subjects,...db.topics,...db.cards].find(x=>x.id===id);
+const save=()=>localStorage.setItem('research-v1',JSON.stringify(db));
+const ofTopic=id=>db.cards.filter(c=>c.t===id);
+const tagsFor=t=>unique([...t.tags,...ofTopic(t.id).flatMap(c=>c.tags)]);
+const tagsAll=()=>unique(db.topics.flatMap(tagsFor)).sort();
+const shared=tag=>unique(db.topics.filter(t=>tagsFor(t).includes(tag)).map(t=>t.s)).length>1;
+const readTags=s=>unique(s.toLowerCase().split(/[\s,#]+/).filter(Boolean));
+const tags=a=>a.map(t=>`<button class="tag ${filter===t?'active':''}" data-tag="${esc(t)}">#${esc(t)}</button>`).join('');
+const dot=s=>`<i class="dot" style="--color:${palette[s.color]}"></i>`;
+const btn=(action,text,id='',cls='')=>`<button class="${cls}" data-do="${action}" data-id="${id}">${text}</button>`;
+let view='library',scope='',filter='',canvas=false,selected='',timer;
+function toast(text){$('#notice').textContent=text;clearTimeout(timer);timer=setTimeout(()=>$('#notice').textContent='',3500)}
+function go(v,id=''){
+ view=v;scope=id;filter='';canvas=false;selected='';$('#query').value='';render();window.scrollTo(0,0);
+}
+function artwork(i){
+ const [bg,ink,sun]=[['#dceae0','#296858','#ecaa64'],['#f5e2ce','#8b4930','#e3814b'],['#e3e3f5','#535492','#9995dc']][i%3];
+ let paths='';
+ const line=d=>`<path d="${d}" stroke="${ink}" stroke-width=".9" fill="none"/>`;
+ if(i%3===0){
+ for(let j=0;j<25;j++)paths+=line(`M-5 ${105+j*3} Q85 ${15+j*6} 167 ${95+j*2} T365 ${67+j*4}`);
+ for(const [x,y,size] of [[225,18,1],[259,50,.8],[203,53,.65],[54,59,.6],[279,40,.9],[310,58,.65]]){
+ paths+=`<g transform="translate(${x} ${y}) scale(${size})" fill="${ink}"><path d="M0 0L-14 40-7 36-22 66-12 62-30 90-2 83-2 122H2V83L27 90 12 62 22 66 8 36 14 40Z"/></g>`;
+ }
+ }else if(i%3===1){
+ for(let n=0;n<10;n++)paths+=`<ellipse cx="178" cy="72" rx="${54+n*15}" ry="${12+n*4}" transform="rotate(-18 178 72)" fill="none" stroke="${ink}" stroke-width=".7"/>`;
+ for(let j=0;j<35;j++)paths+=`<circle cx="${(j*97)%340}" cy="${j*j*17%139}" r="${j%5?1:3}" fill="${ink}"/>`;
+ paths+=`<circle cx="251" cy="30" r="13" fill="${ink}"/>`;
+ }else{
+ const nodes=Array.from({length:51},(_,j)=>[j*97%346,j*j*13%141]);
+ for(const [x,y] of nodes){
+ for(const [u,v] of nodes)if(x<u&&Math.hypot(u-x,v-y)<62)paths+=line(`M${x} ${y}L${u} ${v}`);
+ paths+=`<circle cx="${x}" cy="${y}" r="${2+x%5}" fill="${ink}"/>`;
+ }
+ }
+ return `<svg viewBox="0 0 340 145" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="340" height="145" fill="${bg}"/><circle cx="${i%3===0?117:178}" cy="${i%3===0?47:72}" r="${i%3===0?26:39}" fill="${sun}"/>${paths}</svg>`;
+}
+const matches=(x,q)=>[x.name,x.body,x.take,x.url,x.file,x.summary?.join(' '),x.tags?.join(' ')].join(' ').toLowerCase().includes(q);
+function topicCard(t){
+ const s=by(t.s),cards=ofTopic(t.id),n=cards.filter(c=>c.kind==='note').length;
+ return `<article class="card"><button class="art" data-do="topic" data-id="${t.id}" aria-label="Open ${esc(t.name)}">${artwork(s.color)}</button><div class="pad">
+ <div class="meta">${dot(s)}${esc(s.name)}${t.sample?' · Example':''}</div>
+ <h2>${btn('topic',esc(t.name),t.id,'plain')}</h2>
+ <div class="wrap">${tags(tagsFor(t))}</div>
+ <div class="line">${cards.length-n} source${cards.length-n===1?'':'s'} · ${n} note${n===1?'':'s'}${btn('topic','Open '+icon('right'),t.id)}</div></div></article>`;
+}
+function fav(c){
+ if(!c.url||c.sample)return icon(c.kind);
+ return `<img alt="" src="${esc(c.favicon||new URL(c.url).origin+'/favicon.ico')}">`;
+}
+document.addEventListener('error',e=>{if(e.target.tagName==='IMG')e.target.replaceWith('↗')},true);
+function card(c){
+ return `<article class="card"><div class="pad"><div class="meta">${fav(c)}${c.file?'PDF':c.url?esc(new URL(c.url).hostname):c.kind==='note'?'Note':'Text source'}${btn('edit','Edit',c.id)}</div>
+ <h2>${btn('read',esc(c.name),c.id,'plain')}</h2><p>${esc(c.take||c.summary?.[0]||c.body.slice(0,128).replace(/\[(note|source):.*?\]/g,''))}</p>
+ <div class="wrap">${tags(c.tags)}</div><div class="line">${btn('topic',esc(by(c.t).name),c.t,'plain')}</div></div></article>`;
+}
+function render(){
+ const q=$('#query').value.toLowerCase().trim().replace(/^#/,'');
+ const active=by(scope),topic=view==='topic'?active:null,sub=topic?by(topic.s):view==='subject'?active:null;
+ const nav={library:'Library',source:'Sources',note:'Notes',overlap:'Shared tags'};
+ $('#menu').innerHTML=Object.entries(nav).map(([v,name])=>btn('go',icon(v)+name,v,view===v?'active':'')).join('');
+ $('#subjects').innerHTML=db.subjects.map(s=>btn('subjectView',dot(s)+esc(s.name)+`<span>${db.topics.filter(t=>t.s===s.id).length}</span>`,s.id,s===sub?'active':'')).join('');
+ $('#tags').innerHTML=tags(tagsAll())||'Add tags to a topic';
+ let topics=db.topics.filter(t=>(!sub||sub.id===t.s)&&(!topic||topic===t)&&(!filter||tagsFor(t).includes(filter))&&(view!=='overlap'||tagsFor(t).some(shared)));
+ let cards=db.cards.filter(c=>topics.some(t=>t.id===c.t)&&(view!=='source'&&view!=='note'||c.kind===view)&&(!filter||c.tags.includes(filter)||by(c.t).tags.includes(filter))&&(!q||matches(c,q)||matches(by(c.t),q)||matches(by(by(c.t).s),q)));
+ topics=topics.filter(t=>!q||matches(t,q)||matches(by(t.s),q)||cards.some(c=>c.t===t.id));
+ const isTopics=!topic&&!['source','note'].includes(view);
+ let title=active?.name||({library:'Research library',source:'Source cards',note:'Atomic notes',overlap:'Shared tags'})[view];
+ let out=`<div class="heading"><div>${active?btn(topic?'subjectView':'go','← '+esc(topic?sub.name:'Library'),topic?sub.id:'library'):'<small>Research Lab &nbsp; / &nbsp; Workspace</small>'}<h1>${esc(title)}</h1><p>${view==='overlap'?'Explore questions connected by tags across subjects.':topic?'Collect evidence and connect your ideas.':isTopics?'Explore questions across your subjects.':view==='source'?'Links, PDFs and text with a takeaway for each.':'One idea per note, linked to its evidence.'}</p></div>
+ <div class="row">${active?btn(topic?'question':'subject','Edit',active.id):''}${isTopics?btn('question','＋ New topic','','primary'):btn('new','＋ '+(view==='source'?'Source':'Note'),view==='source'?'source':'note','primary')}${topic?btn('new','＋ Source','source'):''}</div></div>`;
+ if(view==='overlap')out+='<div class="wrap">'+(tags(tagsAll().filter(shared))||'Use the same tag in two subjects to see connections.')+'</div>';
+ if(filter)out+=btn('clear','#'+esc(filter)+' ×','','tag active');
+ out+=`<div class="toolbar"><h2>${canvas?'Connected cards':isTopics?'Research topics':'Cards'} · ${canvas||!isTopics?cards.length:topics.length}</h2><div class="group">${btn('grid',icon('grid')+'Grid','',canvas?'':'active')}${btn('canvas',icon('canvas')+'Canvas','',canvas?'active':'')}</div></div>`;
+ if(canvas&&cards.length)out+=board(cards);
+ else if((canvas||!isTopics?cards:topics).length)out+='<div class="grid">'+(isTopics?topics.map(topicCard):cards.map(card)).join('')+'</div>';
+ else out+='<div class="empty">No matches here. '+(q||filter?btn('clear','Clear filters'):btn('add','Add to library'))+'</div>';
+ if(isTopics&&!canvas&&cards.length)out+=`<div class="toolbar"><h2>${q?'Matching cards':'From the archive'}</h2></div><div class="strip">${cards.slice().reverse().slice(0,q?cards.length:6).map(c=>`<div class="row"><div class="tile ${c.kind}">${icon(c.kind)}</div>${btn('read',esc(c.name),c.id,'plain')}<span class="muted">${esc(by(by(c.t).s).name)}</span>${btn('read','View',c.id)}</div>`).join('')}</div>`;
+ if(view==='library'&&db.subjects.some(s=>s.sample))out+=`<p class="hint">Starter examples are included in this library. ${btn('samples','Remove examples')}</p>`;
+ $('#page').innerHTML=out;
+ if(canvas&&cards.length)wire(cards);
+}
+
+const modal=$('#modal');
+function show(title,html){
+ $('#inside').innerHTML=`<div class="line"><h2>${esc(title)}</h2>${btn('close','Close')}</div>${html}`;
+ if(!modal.open)modal.showModal();
+ modal.scrollTop=0;
+}
+const field=(label,key,value='',req=false,type='text')=>`<label>${label}<input name="${key}" type="${type}" value="${esc(value)}" ${req?'required pattern=".*\\S.*"':''}></label>`;
+const area=(label,key,value='',req=false)=>`<label>${label}<textarea name="${key}" ${req?'required':''}>${esc(value)}</textarea></label>`;
+const options=(items,id)=>items.map(x=>`<option value="${x.id}" ${x.id===id?'selected':''}>${esc(x.name)}</option>`).join('');
+function form(title,html,submit){
+ show(title,`<form>${html}<div role="alert" id="error"></div><div class="actions"><button type="button" data-do="close">Cancel</button><button class="primary">Save</button></div></form>`);
+ const f=$('form');
+ f.onsubmit=async e=>{
+ e.preventDefault();
+ const b=f.querySelector('.primary');b.disabled=true;
+ try{
+ const values=Object.fromEntries([...new FormData(f)].map(([k,v])=>[k,typeof v==='string'?v.trim():v]));
+ if([...f.querySelectorAll('[required]')].some(i=>!i.value.trim()))throw Error('Fill in the required fields.');
+ const after=await submit(values);
+ save();modal.close();if(after)after();else render();
+ }catch(err){$('#error').textContent=err.message;b.disabled=false}
+ };
+ return f;
+}
+function subject(id){
+ const s=by(id);
+ form(s?'Edit subject':'New subject',field('Subject name','name',s?.name,true),({name})=>{
+ const x=s||{id:uid(),color:db.subjects.length%palette.length};
+ Object.assign(x,{name,sample:false});if(!s)db.subjects.push(x);
+ return ()=>go('subject',x.id);
+ });
+}
+function question(id){
+ if(!db.subjects.length)return subject();
+ const t=by(id);
+ form(t?'Edit topic':'New research topic',`<label>Subject<select name="s">${options(db.subjects,t?.s||scope)}</select></label>`+field('Guiding question','name',t?.name,true)+field('Tags · separate with spaces','tags',t?.tags.join(' ')),v=>{
+ const x=t||{id:uid()};
+ Object.assign(x,{name:/[?？]$/.test(v.name)?v.name:v.name+'?',s:v.s,tags:readTags(v.tags),sample:false});
+ if(!t)db.topics.unshift(x);
+ return ()=>go('topic',x.id);
+ });
+}
+function pdfStore(key,file){
+ return new Promise((resolve,reject)=>{
+ const request=indexedDB.open('research-pdfs',1);
+ request.onupgradeneeded=()=>request.result.createObjectStore('files');
+ request.onerror=()=>reject(request.error);
+ request.onsuccess=()=>{
+ const conn=request.result, tx=conn.transaction('files',file?'readwrite':'readonly');
+ const store=tx.objectStore('files'),op=file?store.put(file,key):store.get(key);
+ tx.oncomplete=()=>{resolve(op.result);conn.close()};
+ tx.onabort=()=>reject(tx.error);
+ };
+ });
+}
+function http(value){
+ try{const u=new URL(value);if(['http:','https:'].includes(u.protocol)&&!u.username&&!u.password)return u}catch{}
+}
+async function metadata(url){
+ const local=location.hostname==='localhost';
+ const r=await fetch(local?'/metadata?url='+encodeURIComponent(url.href):url.href,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(6000)});
+ if(!r.ok)throw Error();
+ if(local)return r.json();
+ const match=(await r.text()).match(/<title[^>]*>([^<]*)/i);
+ return {title:match?.[1]};
+}
+function edit(kind,id){
+ if(!db.topics.length)return question();
+ const c=by(id)||{},note=kind==='note';
+ const sources=db.cards.filter(x=>x.kind==='source'),notes=db.cards.filter(x=>x.kind==='note'&&x!==c);
+ const topicId=c.t||(view==='topic'?scope:db.topics.find(t=>t.s===scope)?.id);
+ const picker=`<label>Research topic<select name="t">${db.subjects.map(s=>`<optgroup label="${esc(s.name)}">${options(db.topics.filter(t=>t.s===s.id),topicId)}</optgroup>`).join('')}</select></label>`;
+ const title=field('Title','name',c.name,true);
+ const f=form((id?'Edit ':'New ')+(note?'atomic note':'source'),picker+(note?title+
+ `<details ${c.summary?'open':''}><summary>TL;DR · three bullets</summary>${[0,1,2].map(i=>field('Point '+(i+1),'p'+i,c.summary?.[i])).join('')}</details>`+
+ area('Markdown note','body',c.body,true)+
+ `<div class="hint">Use **bold**, *italic*, ## headings, - lists and &gt; quotes. Insert a reference at the cursor.</div>
+ <div class="row"><label>Quote source<select id="cite"><option value="">Choose source</option>${options(sources)}</select></label>
+ <label>Link note<select id="link"><option value="">Choose note</option>${options(notes)}</select></label></div>
+ <label>Quoted words (optional)<input id="quote"></label><div class="wrap"><button type="button" id="insert">Insert citation</button><button type="button" id="reference">Insert note link</button></div>`:
+ field('Source URL','url',c.url,false,'url')+
+ `<div class="hint" id="lookup">Paste a public link to fetch its title and icon, or add text or a PDF.</div>`+title+
+ `<label>Attach PDF ${esc(c.file)}<input name="pdf" type="file" accept=".pdf,application/pdf"></label>`+
+ area('Source text','body',c.body)+field('One-Sentence Takeaway *','take',c.take,true))+
+ field('Tags · #concept #method','tags',c.tags?.join(' ')),async v=>{
+ const x={id:c.id||uid(),kind,t:v.t,name:v.name,tags:readTags(v.tags),body:v.body};
+ if(note){
+ const points=[v.p0,v.p1,v.p2].filter(Boolean);
+ if(points.length&&points.length!==3){f.querySelector('details').open=true;throw Error('Complete all three summary points or leave them all blank.')}
+ if(points.length)x.summary=points;
+ }else{
+ if(v.url&&!http(v.url))throw Error('Use an HTTP or HTTPS link.');
+ if(!v.url&&!v.body&&!v.pdf.size&&!c.file)throw Error('Add a link, text or PDF.');
+ if(!v.take)throw Error('Write a one-sentence takeaway first.');
+ Object.assign(x,{url:v.url,take:v.take,file:c.file,favicon:f.dataset.url===v.url?f.dataset.icon:c.url===v.url?c.favicon:undefined});
+ if(v.pdf.size){
+ if(!(await v.pdf.slice(0,5).text()).startsWith('%PDF-'))throw Error('Choose a valid PDF.');
+ await pdfStore(x.id,v.pdf);x.file=v.pdf.name;
+ }
+ }
+ if(id)Object.assign(c,{summary:undefined,sample:false},x);else db.cards.push(x);
+ return ()=>{go('topic',x.t);read(x.id)};
+ });
+ if(note){
+ const insert=(select,type)=>{
+ const target=$(select).value;
+ if(!target){$('#error').textContent='Select a saved '+type+' first.';return}
+ const q=type==='source'?$('#quote').value.trim():'';
+ const input=f.elements.body;
+ input.setRangeText((q?'“'+q+'” ':'')+'['+type+':'+target+']',input.selectionStart,input.selectionEnd,'end');
+ input.focus();$('#quote').value='';$('#error').textContent='';
+ };
+ $('#insert').onclick=()=>insert('#cite','source');
+ $('#reference').onclick=()=>insert('#link','note');
+ }else{
+ const u=f.elements.url,n=f.elements.namedItem('name'),hint=$('#lookup');
+ let last='',delay;
+ u.oninput=()=>{
+ clearTimeout(delay);
+ const raw=u.value.trim(),url=http(raw);
+ if(!url)return;
+ const auto=value=>{if(!n.value||n.value===last)n.value=last=value};
+ auto(url.hostname);
+ f.dataset.icon=url.origin+'/favicon.ico';f.dataset.url=raw;
+ hint.textContent='Looking up title…';
+ delay=setTimeout(async()=>{
+ let data={};try{data=await metadata(url)}catch{}
+ if(u.value.trim()!==raw||!f.isConnected)return;
+ if(data.title)auto(data.title);
+ const ico=http(data.icon);
+ if(ico&&ico.hostname===url.hostname)f.dataset.icon=ico.href;
+ hint.innerHTML=`<img width="16" height="16" alt="" src="${esc(f.dataset.icon)}"> ${data.title?'Title found. Edit it if needed.':'Title unavailable. You can edit the suggested title.'}`;
+ },450);
+ };
+ f.elements.pdf.onchange=()=>{if(!n.value)n.value=f.elements.pdf.files[0]?.name||''};
+ }
+}
+function inline(text){
+ return esc(text).replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>').replace(/\*([^*]+)\*/g,'<em>$1</em>').replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\[(note|source):([\w-]+)\]/g,(_,type,id)=>by(id)?.kind===type?btn('read',(type==='source'?'[↗ ':'↪ ')+esc(by(id).name)+(type==='source'?']':''),id):'[missing reference]');
+}
+function markdown(text){
+ return text.split('\n').map(l=>l.startsWith('> ')?'<blockquote>'+inline(l.slice(2))+'</blockquote>':/^#{1,4} /.test(l)?'<h3>'+inline(l.replace(/^#+ /,''))+'</h3>':l.startsWith('- ')?'<li>'+inline(l.slice(2))+'</li>':l?'<p>'+inline(l)+'</p>':'<br>').join('');
+}
+function read(id){
+ const c=by(id);
+ const related=db.cards.filter(x=>x!==c&&(x.body?.includes(':'+id+']')||db.edges.some(e=>e.includes(x.id)&&e.includes(id))));
+ show(c.name,`<div class="reader">
+ ${c.summary?'<details open><summary>TL;DR</summary><ul>'+c.summary.map(p=>'<li>'+inline(p)+'</li>').join('')+'</ul></details>':''}
+ <div class="meta">${btn('topic',esc(by(c.t).name),c.t)}</div>
+ ${c.take?'<div><small>One-Sentence Takeaway</small><p>'+esc(c.take)+'</p></div>':''}
+ ${c.url?`<a href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">Open ${esc(new URL(c.url).hostname)} ↗</a>`:''}
+ ${c.file?btn('pdf','Download PDF · '+esc(c.file),id):''}
+ <div>${markdown(c.body||'')}</div><div class="wrap">${tags(c.tags)}</div>
+ ${related.length?'<small>Linked cards</small>'+related.map(x=>btn('read',esc(x.name),x.id)).join(''):''}
+ <div class="actions">${btn('edit','Edit card',id)}${btn('close','Done')}</div></div>`);
+}
+
+function position(c){
+ const i=db.cards.indexOf(c);
+ return db.positions[c.id]||[24+i%3*264,24+Math.floor(i/3)*180];
+}
+function board(cards){
+ const coords=cards.map(position);
+ return `<p id="guide">Drag a card by its handle. Choose Connect on two cards to add or remove a line.</p>
+ <div class="board"><div id="surface" style="width:${Math.max(800,...coords.map(p=>p[0]+260))}px;height:${Math.max(510,...coords.map(p=>p[1]+180))}px"><svg></svg>${cards.map(c=>{
+ const [x,y]=position(c);
+ return `<div class="node ${selected===c.id?'selected':''}" data-node="${c.id}" style="left:${x}px;top:${y}px"><div class="handle">⠿ ${c.kind} ${dot(by(by(c.t).s))}</div>${btn('read',esc(c.name),c.id,'plain')}${btn('connect',selected===c.id?'Cancel':'Connect',c.id,'connect')}</div>`;
+ }).join('')}</div></div>`;
+}
+function lines(){
+ const nodes=all('.node'),ids=nodes.map(n=>n.dataset.node);
+ const edges=db.edges.concat(db.cards.flatMap(c=>Array.from((c.body||'').matchAll(/\[(?:source|note):([\w-]+)\]/g),m=>[c.id,m[1],true])));
+ $('#surface svg').innerHTML=edges.filter(([a,b])=>ids.includes(a)&&ids.includes(b)).map(([a,b,ref])=>{
+ const [u,v]=[a,b].map(id=>nodes[ids.indexOf(id)]);
+ return `<line x1="${u.offsetLeft+108}" y1="${u.offsetTop+63}" x2="${v.offsetLeft+108}" y2="${v.offsetTop+63}" ${ref?'stroke-dasharray="5 6"':''}/>`;
+ }).join('');
+}
+function wire(){
+ lines();
+ all('.handle').forEach(h=>{
+ const n=h.parentNode;
+ h.onpointerdown=e=>{
+ h.setPointerCapture(e.pointerId);
+ const dx=e.clientX-n.offsetLeft,dy=e.clientY-n.offsetTop;
+ h.onpointermove=p=>{
+ const x=Math.min(Math.max(0,p.clientX-dx),n.parentNode.clientWidth-n.offsetWidth);
+ const y=Math.min(Math.max(0,p.clientY-dy),n.parentNode.clientHeight-n.offsetHeight);
+ db.positions[n.dataset.node]=[x,y];n.style.left=x+'px';n.style.top=y+'px';lines();
+ };
+ h.onlostpointercapture=()=>{h.onpointermove=null;save()};
+ };
+ });
+}
+function connect(id){
+ if(selected&&selected!==id){
+ const index=db.edges.findIndex(e=>e.includes(id)&&e.includes(selected));
+ if(index<0)db.edges.push([selected,id]);else db.edges.splice(index,1);
+ save();lines();selected='';
+ }else selected=selected?'':id;
+ all('.node').forEach(n=>{
+ const on=n.dataset.node===selected;n.classList.toggle('selected',on);
+ n.querySelector('.connect').textContent=on?'Cancel':'Connect';
+ });
+ $('#guide').textContent=selected?'Choose Connect on another card.':'Solid lines are connections. Dashed lines are inline references.';
+}
+function download(file,name){
+ const link=document.createElement('a');link.href=URL.createObjectURL(file);link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+}
+const actions={
+ menu:()=>document.body.classList.toggle('open'),
+ close:()=>modal.close(),go:v=>go(v),subjectView:id=>go('subject',id),topic:id=>go('topic',id),
+ subject,question,read,connect,
+ new:kind=>edit(kind),edit:id=>edit(by(id).kind,id),
+ grid:()=>{canvas=false;selected='';render()},canvas:()=>{canvas=true;render()},
+ clear:()=>{filter='';$('#query').value='';render()},
+ dive:()=>{const cards=db.cards.filter(c=>c.kind==='note'||c.url);if(cards.length)read(cards[Math.floor(Math.random()*cards.length)].id);else toast('Save a note or link first.')},
+ add:()=>show('Add to library',`<div class="choices">${btn('subject','＋ Subject')}${btn('question','＋ Research topic')}${btn('new','＋ Source · link, text or PDF','source')}${btn('new','＋ Atomic note','note')}</div>`),
+ pdf:async id=>{const file=await pdfStore(id);if(file)download(file,by(id).file);else $('#inside').append('PDF unavailable in this browser.')},
+ backup:()=>{download(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),'research-library.json');toast('Exported library data. Attached PDF files stay in this browser.')},
+ samples:()=>show('Remove starter examples?',`<p>Edited cards and their parent topics will stay. References from your notes will be preserved.</p><div class="actions">${btn('close','Cancel')}${btn('remove','Remove examples','','primary')}</div>`),
+ remove:()=>{
+ const keep=new Set(db.cards.filter(c=>!c.sample).map(c=>c.id));
+ for(const id of keep)for(const edge of db.edges)if(edge.includes(id))edge.forEach(other=>keep.add(other));
+ for(const id of keep)for(const m of (by(id).body||'').matchAll(/\[(?:source|note):([\w-]+)\]/g))if(by(m[1]))keep.add(m[1]);
+ db.cards=db.cards.filter(c=>keep.has(c.id));
+ db.edges=db.edges.filter(e=>e.every(id=>keep.has(id)));
+ db.topics=db.topics.filter(t=>!t.sample||ofTopic(t.id).length);
+ db.subjects=db.subjects.filter(s=>!s.sample||db.topics.some(t=>t.s===s.id));
+ for(const item of [...db.subjects,...db.topics,...db.cards])item.sample=false;
+ save();modal.close();go('library');
+ }
+};
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');
+ if(document.body.classList.contains('open')&&!e.target.closest('aside')){document.body.classList.remove('open');return}
+ if(!b)return;
+ if(b.closest('aside'))document.body.classList.remove('open');
+ if(b.dataset.tag!==undefined){
+ modal.close();const tag=b.dataset.tag;
+ if(view!=='overlap'){ view='library';scope='';canvas=false;selected='';$('#query').value=''; }
+ filter=filter===tag?'':tag;render();window.scrollTo(0,0);return;
+ }
+ if(b.dataset.do){
+ if(['topic','subjectView','go'].includes(b.dataset.do))modal.close();
+ actions[b.dataset.do](b.dataset.id||'');
+ }
+});
+$('#query').oninput=()=>{selected='';render()};
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape')document.body.classList.remove('open');
+ if(e.key==='/'&&!modal.open&&e.target!==$('#query')){e.preventDefault();$('#query').focus()}
+});
+render();

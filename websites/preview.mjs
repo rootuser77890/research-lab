@@ -1,3 +1,4 @@
+import {metadata} from './metadata.mjs';
 import http from 'node:http';
 import fs from 'node:fs';
 const files = new Map([['/index.html','text/html'], ['/style.css','text/css'], ['/script.js','text/javascript']]);
@@ -7,6 +8,13 @@ fs.watch(new URL('./lab/',import.meta.url), () => {
 });
 http.createServer((req,res) => {
   if(req.headers.host !== 'localhost:3000') return res.writeHead(403).end();
+  if(req.url.startsWith('/metadata?')){
+    if(req.headers['sec-fetch-site']!=='same-origin')return res.writeHead(403).end();
+    const raw=new URL(req.url,'http://localhost:3000').searchParams.get('url');
+    metadata(raw).then(data=>res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(data)))
+      .catch(()=>res.writeHead(422).end());
+    return;
+  }
   if(req.url === '/events'){
     res.writeHead(200,{'Content-Type':'text/event-stream'});
     res.write(': connected\n\n');

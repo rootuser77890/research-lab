@@ -1,21 +1,19 @@
-# Research Lab website
+# Research Lab
 
-From the Research Lab folder in PowerShell, run `node websites/preview.mjs` with Node.js installed.
-Open http://localhost:3000 and keep the terminal running. Press Ctrl+C to stop.
+Run `node websites/preview.mjs` from the repository root, then visit http://localhost:3000/. Use Ctrl+C to stop the server. Restart it after editing either server module.
 
-## First edit
+## Explore the library
 
-Open lab/index.html in a text editor. Find the h1 heading and replace My first website with My Research Lab.
-Save and watch the browser refresh. GitHub Desktop shows the edit in Changes.
-Review the highlighted lines. Commit saves a local version. Push origin copies it to GitHub.
-Neither action publishes a public website.
+1. Choose Add → Subject, then New topic. Frame the topic as a question.
+2. Open that topic and add a source. Paste a public URL, enter text or attach a PDF. Write a takeaway before saving.
+3. Add a note. Use **bold**, *italic*, lists, quotes or headings. Expand TL;DR to add exactly three points or leave it empty.
+4. Choose a saved source, enter any quoted words and insert a citation at the cursor. Use the note picker to link another idea.
+5. Apply the same tag to topics or cards in different subjects. Shared tags reveals those overlaps.
+6. In Canvas, drag card handles. Select Connect on two cards to toggle a solid line. Dashed lines come from references in the text.
+7. Press / to search the current view. Random Dive picks a saved link or note from across the library.
 
-## How it works
+## Storage and hosting
 
-- lab/index.html contains the page and links to the other two files.
-- lab/style.css controls colors, spacing and phone layout.
-- lab/script.js handles the counter, theme, progress and notes.
-- preview.mjs serves the page locally and tells the browser when files change.
+The app stores records in localStorage and PDF attachments in IndexedDB. Each browser and site address has a separate library. Export library downloads JSON without the PDF files. Keep copies of PDFs separately. Clearing site data removes local records. Previous Quick Notes are copied into Earlier notes when initializing a library.
 
-Notes, progress and theme are stored in browser storage for this address. Clearing site data removes them.
-The counter resets on reload. No browser data is committed to Git.
+The local metadata helper requests public HTTPS pages for titles and icons. Enter only links you are happy to request. GitHub Pages serves the three static files in websites/lab. It cannot run the helper, so the browser tries direct lookup there. Some sites block this and the title defaults to the hostname. You can always edit it.
