@@ -9,9 +9,9 @@
   document.documentElement.dataset.theme = localStorage.getItem('research-theme') ||
     (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
 </script>
-<link rel="stylesheet" href="style.css">
-<script defer src="script.js"></script>
-<script defer src="cloud.js"></script>
+<link rel="stylesheet" href="style.css?v=mobile2">
+<script defer src="script.js?v=mobile2"></script>
+<script defer src="cloud.js?v=mobile2"></script>
 </head>
 <body>
 <aside>
@@ -33,6 +33,7 @@
 </button>
 <button class="primary" data-do="add">＋ <span>Add</span></button>
 </header>
+<div id="syncBar" hidden><span role="status" id="syncText"></span><button type="button" class="primary" id="syncAction" hidden></button></div>
 <div id="page"></div>
 </main>
 <dialog id="modal"><div id="inside"></div></dialog>

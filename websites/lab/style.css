@@ -27,6 +27,10 @@ footer span{color:#b0c9bd;font-size:13px}
 footer button{padding:7px 0;display:block;font-size:13px}
 footer button[hidden]{display:none}
 #storage{overflow-wrap:anywhere}
+#syncBar:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:12px 4.5%;border-bottom:1px solid var(--line);font-size:14px}
+#syncText{flex:1 1 175px;overflow-wrap:anywhere}
+#syncAction:not([hidden]){font-size:14px;min-height:40px}
+#syncAction[hidden]{display:none}
 #account button{font-weight:600;text-align:left}
 main{margin-left:var(--side)}
 header,.row,.toolbar,.heading,.meta,.line,.actions{display:flex;align-items:center;gap:12px}

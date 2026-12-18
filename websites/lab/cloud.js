@@ -1,14 +1,38 @@
 // Only public project settings belong here. Leave empty for local-only builds.
 const projectUrl='https://qiweuufbztgzeyhmteee.supabase.co', publishableKey='sb_publishable_p8ihRB9aPQU98WKaQaoguA_zOZTB31O';
-if(projectUrl && publishableKey) connectLibrary().catch(()=>{
- $('#storage').textContent='Cloud unavailable · local library only';
-});
+const params=new URLSearchParams(location.search);
+const authFailed=params.has('error')||params.has('error_code')||/^#error=/.test(location.hash);
+const callback=authFailed||params.has('code');
+if(authFailed)history.replaceState(null,'',location.pathname);
+function banner(text,label,action){
+ $('#syncBar').hidden=false;
+ $('#syncText').textContent=text;
+ const b=$('#syncAction');
+ b.hidden=!label;
+ b.textContent=label||'';
+ b.onclick=action||null;
+}
+function refreshLibrary(){
+ if(modal.open)return toast('Finish editing before refreshing.');
+ location.replace(location.pathname);
+}
+if(projectUrl && publishableKey){
+ banner('Checking your cloud library…');
+ connectLibrary().catch(()=>{
+   $('#storage').textContent='Cloud unavailable · local library only';
+   banner('Unable to load your cloud library. Showing this browser’s local copy.','Retry',refreshLibrary);
+ });
+}
 
 async function connectLibrary(){
  const initial=JSON.stringify(db);
  const {createClient}=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/+esm');
  const client=createClient(projectUrl,publishableKey,{auth:{flowType:'pkce'}});
- const status=text=>$('#storage').textContent=text;
+ const status=text=>{
+   $('#storage').textContent=text;
+   if(text==='Cloud library · saved')banner(text,'Refresh library',refreshLibrary);
+   else banner(text);
+ };
  function button(label,fn){
    const b=document.createElement('button');
    b.textContent=label;
@@ -21,13 +45,15 @@ async function connectLibrary(){
    return b;
  }
  const {data:{session},error}=await client.auth.getSession();
- if(error)throw error;
+ if(callback)history.replaceState(null,'',location.pathname);
+ if(error&&!callback)throw error;
  if(!session){
-   button('Sign in with Google',async()=>{
+   const signIn=button('Sign in with Google',async()=>{
      const {error}=await client.auth.signInWithOAuth({provider:'google',
        options:{redirectTo:location.origin+location.pathname}});
      if(error)throw error;
    });
+   banner(callback?'Sign-in did not finish. Try again in this browser using your original Google account.':'Local library only. Sign in with the same Google account to see your saved topics.', 'Sign in with Google',()=>signIn.click());
    return;
  }
  const owner=session.user.id;
@@ -35,7 +61,7 @@ async function connectLibrary(){
  let revision, pending, busy=false, conflict=false;
  const retry=button('Retry sync',flush);
  retry.hidden=true;
- button('Sign out',async()=>{
+ const signOut=button('Sign out',async()=>{
    if(pending||busy)return toast('Export any unsynced changes before leaving. Reload to discard them.');
    const {error}=await client.auth.signOut({scope:'local'});
    if(error)throw error;
@@ -66,6 +92,7 @@ async function connectLibrary(){
      status('Cloud library · saved');
    }catch{
      status('Unsaved changes · retry or export before leaving');
+     banner('Changes not saved. Retry before leaving.','Retry sync',flush);
      retry.hidden=false;
    }finally{busy=false}
  }
@@ -103,4 +130,5 @@ async function connectLibrary(){
      status('Snapshot copied · newer changes are local. Reload to open cloud.');
    }else activate(data);
  });
+ banner('No cloud library found for this account. Check your Google account before copying local examples.','Sign out',()=>signOut.click());
 }
