@@ -323,7 +323,19 @@ function connect(id){
 function download(file,name){
  const link=document.createElement('a');link.href=URL.createObjectURL(file);link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
 }
+function syncThemeButton(){
+ const dark=document.documentElement.dataset.theme==='dark';
+ $('#theme').setAttribute('aria-pressed',String(dark));
+ $('#theme').title=dark?'Switch to light mode':'Switch to dark mode';
+}
+syncThemeButton();
 const actions={
+ theme:()=>{
+   const root=document.documentElement;
+   root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+   localStorage.setItem('research-theme',root.dataset.theme);
+   syncThemeButton();
+ },
  menu:()=>document.body.classList.toggle('open'),
  close:()=>modal.close(),go:v=>go(v),subjectView:id=>go('subject',id),topic:id=>go('topic',id),
  subject,question,read,connect,
