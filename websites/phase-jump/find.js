@@ -26,16 +26,17 @@
    }
    if(tick<5)return;
    stable=0;
-   const content=document.querySelector('main')||document.body;
-   const candidates=[content,...content.querySelectorAll('div,section')].filter(el=>
-     el.clientHeight>innerHeight*.4&&el.scrollHeight>el.clientHeight&&
-     /auto|scroll/.test(getComputedStyle(el).overflowY)&&el.querySelector('h2,h3,h4'));
-   let container=candidates.sort((a,b)=>b.scrollHeight-a.scrollHeight)[0];
-   if(!container){
-     container=content;
-     while(container&&container.scrollHeight<=container.clientHeight)container=container.parentElement;
+   for(const title of titles.slice().reverse()){
+     let container=title.parentElement;
+     while(container){
+       if(container.clientHeight>innerHeight*.4&&container.scrollHeight>container.clientHeight+100&&
+           /auto|scroll/.test(getComputedStyle(container).overflowY)){
+         container.scrollBy({top:-innerHeight*3,behavior:'instant'});
+         return;
+       }
+       container=container.parentElement;
+     }
    }
-   if(container)container.scrollBy({top:-innerHeight*3,behavior:'instant'});
  },400);
  for(const event of ['wheel','touchstart','keydown','pointerdown'])window.addEventListener(event,stop,{once:true,passive:true});
 })();
