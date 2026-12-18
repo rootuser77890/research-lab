@@ -3,6 +3,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 const files = new Map([['/index.html','text/html'], ['/style.css','text/css'], ['/script.js','text/javascript']]);
 const clients = new Set();
+files.set('/cloud.js','text/javascript');
 fs.watch(new URL('./lab/',import.meta.url), () => {
   for (const client of clients) client.write('data: reload\n\n');
 });
@@ -22,7 +23,8 @@ http.createServer((req,res) => {
     res.on('close',()=>clients.delete(res));
     return;
   }
-  const path = req.url === '/' ? '/index.html' : req.url;
+  const route = req.url.split('?')[0];
+  const path = route === '/' ? '/index.html' : route;
   if(!files.has(path)) return res.writeHead(404).end();
   fs.readFile(new URL('./lab'+path,import.meta.url),'utf8',(err,data)=>{
     if(err) return res.writeHead(404).end();

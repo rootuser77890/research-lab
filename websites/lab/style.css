@@ -25,6 +25,9 @@ aside .tag{background:#ffffff0e;color:#c7e1d6}
 footer{margin-top:auto;border-top:1px solid #ffffff25;padding:18px 10px 0;font-size:14px}
 footer span{color:#b0c9bd;font-size:13px}
 footer button{padding:7px 0;display:block;font-size:13px}
+footer button[hidden]{display:none}
+#storage{overflow-wrap:anywhere}
+#account button{font-weight:600;text-align:left}
 main{margin-left:var(--side)}
 header,.row,.toolbar,.heading,.meta,.line,.actions{display:flex;align-items:center;gap:12px}
 header{height:81px;background:white;border-bottom:1px solid var(--line);padding:0 4.5%}

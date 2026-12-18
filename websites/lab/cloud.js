@@ -5,6 +5,7 @@ if(projectUrl && publishableKey) connectLibrary().catch(()=>{
 });
 
 async function connectLibrary(){
+ const initial=JSON.stringify(db);
  const {createClient}=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/+esm');
  const client=createClient(projectUrl,publishableKey,{auth:{flowType:'pkce'}});
  const status=text=>$('#storage').textContent=text;
@@ -82,13 +83,24 @@ async function connectLibrary(){
  }
  const {data,error:loadError}=await table().select('revision,library').eq('owner',owner).maybeSingle();
  if(loadError)throw loadError;
- if(data)return activate(data);
+ if(data){
+   if(modal.open||JSON.stringify(db)!==initial){
+     status('Local edits detected · reload to open cloud library');
+     return;
+   }
+   return activate(data);
+ }
  status('Local library · signed in');
  const upload=button('Copy library to my cloud',async()=>{
    if(!confirm('Copy this browser’s notes, source links and PDF names to your signed-in account? PDF files stay on this device.'))return;
-   const {data,error}=await table().insert({library:db}).select('revision,library').single();
+   const snapshot=structuredClone(db);
+   const current=await client.auth.getSession();
+   if(current.data.session?.user.id!==owner)throw Error('Account changed');
+   const {data,error}=await table().insert({library:snapshot}).select('revision,library').single();
    if(error)throw error;
    upload.remove();
-   activate(data);
+   if(JSON.stringify(snapshot)!==JSON.stringify(db)||modal.open){
+     status('Snapshot copied · newer changes are local. Reload to open cloud.');
+   }else activate(data);
  });
 }
