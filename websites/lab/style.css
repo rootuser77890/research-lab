@@ -96,7 +96,6 @@ details{border-radius:12px;background:#eef5f1;padding:13px 17px}
 summary{cursor:pointer;font-weight:650;color:var(--green)}
 .study{min-width:0;overflow-wrap:anywhere}
 .phaseList{display:grid;gap:6px;margin:12px 0}
-.pad .phaseList{max-height:320px;overflow:auto;scrollbar-width:thin;padding-right:4px}
 .study details{padding:10px 12px;border:1px solid var(--line)}
 .study summary{font-size:15px;line-height:1.45}
 .study p{white-space:pre-line;margin:10px 0}

@@ -92,9 +92,8 @@ function videoID(raw){
  return /^[\w-]{11}$/.test(id||'')?id:'';
 }
 const external=(url,label)=>`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)} ↗</a>`;
-function study(t,full=false){
+function study(t){
  const phases=t.phases||[];
- if(!full&&!phases.length)return '';
  const rows=phases.map((p,i)=>{
    const videos=ofTopic(t.id).filter(c=>c.phase===p.id);
    const jump=jumpURL(t,p);
@@ -104,7 +103,7 @@ function study(t,full=false){
     ${videos.map(c=>`<div class="lesson">${external(c.url,c.name)}<div class="hint">${esc(c.channel)}</div>${esc(c.take)}<p>${esc(c.body)}</p>${btn('video', 'Edit video',c.id)}</div>`).join('')}
     <div class="row">${btn('video','＋ YouTube',p.id)}${btn('phase','Edit phase',p.id)}</div></details>`;
  }).join('');
- return `<section class="study">${full?'<h2>Study phases</h2>':''}<div class="phaseList">${rows}</div>${full?btn('phase','＋ Add phase',t.id)+btn('outline','Import outline',t.id):''}</section>`;
+ return `<section class="study"><h2>Study phases</h2><div class="phaseList">${rows}</div>${btn('phase','＋ Add phase',t.id)}${btn('outline','Import outline',t.id)}</section>`;
 }
 function outline(id){
  const t=by(id);
@@ -181,9 +180,8 @@ function topicCard(t){
  return `<article class="card"><button class="art" data-do="topic" data-id="${t.id}" aria-label="Open ${esc(t.name)}">${artwork(s.color)}</button><div class="pad">
  <div class="meta">${dot(s)}${esc(s.name)}${t.sample?' · Example':''}</div>
  <h2>${btn('topic',esc(t.name),t.id,'plain')}</h2>
- ${study(t)}
  <div class="wrap">${tags(tagsFor(t))}</div>
- <div class="line">${cards.length-n} source${cards.length-n===1?'':'s'} · ${n} note${n===1?'':'s'}${btn('topic','Open '+icon('right'),t.id)}</div></div></article>`;
+ <div class="line">${cards.length-n} source${cards.length-n===1?'':'s'} · ${n} note${n===1?'':'s'}${btn('topic',(t.phases?.length?'View phases ':'Open ')+icon('right'),t.id)}</div></div></article>`;
 }
 function driveLink(value){
  const url=http(value);
@@ -221,7 +219,7 @@ function render(){
  let title=active?.name||({library:'Research library',source:'Source cards',note:'Atomic notes',overlap:'Shared tags'})[view];
  let out=`<div class="heading"><div>${active?btn(topic?'subjectView':'go','← '+esc(topic?sub.name:'Library'),topic?sub.id:'library'):'<small>Research Lab &nbsp; / &nbsp; Workspace</small>'}<h1>${esc(title)}</h1><p>${view==='overlap'?'Explore questions connected by tags across subjects.':topic?'Collect evidence and connect your ideas.':isTopics?'Explore questions across your subjects.':view==='source'?'Links, PDFs and text with a takeaway for each.':'One idea per note, linked to its evidence.'}</p></div>
  <div class="row">${active?btn(topic?'question':'subject','Edit',active.id):''}${isTopics?btn('question','＋ New topic','','primary'):btn('new','＋ '+(view==='source'?'Source':'Note'),view==='source'?'source':'note','primary')}${topic?btn('new','＋ Source','source'):''}</div></div>`;
- if(topic&&!canvas)out+=study(topic,true);
+ if(topic&&!canvas)out+=study(topic);
  if(view==='overlap')out+='<div class="wrap">'+(tags(tagsAll().filter(shared))||'Use the same tag in two subjects to see connections.')+'</div>';
  if(filter)out+=btn('clear','#'+esc(filter)+' ×','','tag active');
  out+=`<div class="toolbar"><h2>${canvas?'Connected cards':isTopics?'Research topics':'Cards'} · ${canvas||!isTopics?cards.length:topics.length}</h2><div class="group">${btn('grid',icon('grid')+'Grid','',canvas?'':'active')}${btn('canvas',icon('canvas')+'Canvas','',canvas?'active':'')}</div></div>`;
