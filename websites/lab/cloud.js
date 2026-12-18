@@ -1,5 +1,5 @@
 // Only public project settings belong here. Leave empty for local-only builds.
-const projectUrl='', publishableKey='';
+const projectUrl='https://qiweuufbztgzeyhmteee.supabase.co', publishableKey='sb_publishable_p8ihRB9aPQU98WKaQaoguA_zOZTB31O';
 if(projectUrl && publishableKey) connectLibrary().catch(()=>{
  $('#storage').textContent='Cloud unavailable · local library only';
 });
