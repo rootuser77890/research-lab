@@ -11,6 +11,7 @@
 </script>
 <link rel="stylesheet" href="style.css">
 <script defer src="script.js"></script>
+<script defer src="cloud.js"></script>
 </head>
 <body>
 <aside>
@@ -19,7 +20,7 @@
 <div class="sidehead">Subjects<button data-do="subject" aria-label="Add subject">+</button></div>
 <nav id="subjects"></nav>
 <div class="sidehead">Explore tags</div><div id="tags"></div>
-<footer>Local library<br><span>Saved in this browser</span><button data-do="backup">Export library ↓</button></footer>
+<footer><div id="storage">Local library<br><span>Saved in this browser</span></div><div id="account"></div><button data-do="backup">Export library ↓</button></footer>
 </aside>
 <main>
 <header>

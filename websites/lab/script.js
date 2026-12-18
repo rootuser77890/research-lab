@@ -34,7 +34,8 @@ function example(){
 }
 let db=JSON.parse(localStorage.getItem('research-v1')||'null')||example();
 const by=id=>[...db.subjects,...db.topics,...db.cards].find(x=>x.id===id);
-const save=()=>localStorage.setItem('research-v1',JSON.stringify(db));
+let persist=data=>localStorage.setItem('research-v1',JSON.stringify(data));
+const save=()=>persist(db);
 const ofTopic=id=>db.cards.filter(c=>c.t===id);
 const tagsFor=t=>unique([...t.tags,...ofTopic(t.id).flatMap(c=>c.tags)]);
 const tagsAll=()=>unique(db.topics.flatMap(tagsFor)).sort();
