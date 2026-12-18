@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>Research Lab · Library</title>
+<script>
+  document.documentElement.dataset.theme = localStorage.getItem('research-theme') ||
+    (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+</script>
 <link rel="stylesheet" href="style.css">
 <script defer src="script.js"></script>
 </head>
@@ -22,6 +26,10 @@
 <button id="mobile" data-do="menu" aria-label="Toggle navigation">☰</button>
 <label class="search"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="query" type="search" placeholder="Search questions, notes, sources…" aria-label="Search library"><kbd>/</kbd></label>
 <button data-do="dive" class="dive"><svg viewBox="0 0 24 24"><path d="M2 5h4c5 0 7 14 12 14h4m-4-4 4 4-4 4M2 19h4q2 0 4-4m4-6q2-4 4-4h4m-4-4 4 4-4 4"/></svg>Random Dive</button>
+<button id="theme" data-do="theme" aria-label="Dark mode">
+  <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z"/></svg>
+  <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></svg>
+</button>
 <button class="primary" data-do="add">＋ <span>Add</span></button>
 </header>
 <div id="page"></div>
