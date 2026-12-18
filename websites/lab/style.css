@@ -94,6 +94,16 @@ form .row{align-items:end}
 .hint{font-size:13px;color:var(--muted);font-weight:400}
 details{border-radius:12px;background:#eef5f1;padding:13px 17px}
 summary{cursor:pointer;font-weight:650;color:var(--green)}
+.study{min-width:0;overflow-wrap:anywhere}
+.phaseList{display:grid;gap:6px;margin:12px 0}
+.pad .phaseList{max-height:320px;overflow:auto;scrollbar-width:thin;padding-right:4px}
+.study details{padding:10px 12px;border:1px solid var(--line)}
+.study summary{font-size:15px;line-height:1.45}
+.study p{white-space:pre-line;margin:10px 0}
+.study .row{flex-wrap:wrap;margin-top:8px;gap:4px}
+.study .row button{padding:7px;font-size:13px;color:var(--green)}
+.study .lesson{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+.lesson a{display:block;font-weight:650}
 blockquote{border-left:3px solid #74ae98;margin:8px 0;padding:8px 15px;background:#f5f8f6}
 .reader p{color:var(--ink);line-height:1.7}
 .reader button{color:var(--green);text-decoration:underline;padding:2px 4px}

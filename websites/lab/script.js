@@ -71,12 +71,117 @@ function artwork(i){
  }
  return `<svg viewBox="0 0 340 145" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="340" height="145" fill="${bg}"/><circle cx="${i%3===0?117:178}" cy="${i%3===0?47:72}" r="${i%3===0?26:39}" fill="${sun}"/>${paths}</svg>`;
 }
-const matches=(x,q)=>[x.name,x.body,x.take,x.url,x.file,x.summary?.join(' '),x.tags?.join(' ')].join(' ').toLowerCase().includes(q);
+const matches=(x,q)=>[x.name,x.body,x.take,x.url,x.file,x.channel,x.summary?.join(' '),x.tags?.join(' '),x.phases?.map(p=>p.name+' '+p.body).join(' ')].join(' ').toLowerCase().includes(q);
+function chatURL(raw){
+ const u=http(raw);
+ if(!u||u.origin!=='https://chatgpt.com'||!/^\/(?:g\/[\w-]+\/)?c\/[\w-]+\/?$/.test(u.pathname))return '';
+ return u.href;
+}
+function jumpURL(t,p){
+ const url=chatURL(p.link||t.chat);
+ if(!url||p.link)return url;
+ const target=encodeURIComponent(p.anchor||p.name).replaceAll('-','%2D');
+ return url.split('#')[0]+'#research-phase='+target+':~:text='+target;
+}
+function videoID(raw){
+ const u=http(raw);
+ if(!u||u.protocol!=='https:')return '';
+ const host=u.hostname.replace(/^(www|m|music)\./,'');
+ const id=host==='youtu.be'?u.pathname.slice(1):host==='youtube.com'?
+ (u.pathname==='/watch'?u.searchParams.get('v'):u.pathname.match(/^\/(?:shorts|live|embed)\/([\w-]+)/)?.[1]):'';
+ return /^[\w-]{11}$/.test(id||'')?id:'';
+}
+const external=(url,label)=>`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)} ↗</a>`;
+function study(t,full=false){
+ const phases=t.phases||[];
+ if(!full&&!phases.length)return '';
+ const rows=phases.map((p,i)=>{
+   const videos=ofTopic(t.id).filter(c=>c.phase===p.id);
+   const jump=jumpURL(t,p);
+   return `<details data-phase="${p.id}"><summary>${String(i+1).padStart(2,'0')} · ${esc(p.name)}</summary>
+    <p>${esc(p.body)}</p>
+    ${jump?external(jump,'Open phase in ChatGPT')+(p.link?'':`<div class="hint">If the chat opens elsewhere, use Find for “${esc(p.anchor||p.name)}”.</div>`):''}
+    ${videos.map(c=>`<div class="lesson">${external(c.url,c.name)}<div class="hint">${esc(c.channel)}</div>${esc(c.take)}<p>${esc(c.body)}</p>${btn('video', 'Edit video',c.id)}</div>`).join('')}
+    <div class="row">${btn('video','＋ YouTube',p.id)}${btn('phase','Edit phase',p.id)}</div></details>`;
+ }).join('');
+ return `<section class="study">${full?'<h2>Study phases</h2>':''}<div class="phaseList">${rows}</div>${full?btn('phase','＋ Add phase',t.id)+btn('outline','Import outline',t.id):''}</section>`;
+}
+function outline(id){
+ const t=by(id);
+ form('Import study phases',field('Private ChatGPT conversation URL','chat',t.chat,true,'url')+
+ area('One phase per line · Title | Study notes | Exact heading in chat','list','',true),v=>{
+   if(!chatURL(v.chat))throw Error('Use the private ChatGPT conversation URL.');
+   const phases=v.list.split(/\r?\n/).filter(s=>s.trim()).map(line=>{
+     const [name,body='',anchor='']=line.split('|').map(s=>s.trim());
+     if(!name)throw Error('Each phase needs a title.');
+     return {id:uid(),name,body,anchor};
+   });
+   const all=[...(t.phases||[]),...phases];
+   if(new Set(all.map(p=>p.name.toLowerCase())).size!==all.length)throw Error('Duplicate phase title.');
+   Object.assign(t,{phases:all,chat:v.chat,sample:false});
+ });
+}
+function phaseForm(id){
+ const t=db.topics.find(x=>x.id===id||x.phases?.some(p=>p.id===id));
+ const p=t.phases?.find(x=>x.id===id);
+ form(p?'Edit phase':'Add phase',field('Phase title','name',p?.name,true)+area('Key concepts and study questions','body',p?.body)+
+ field('ChatGPT conversation URL for this topic','chat',t.chat,false,'url')+
+ field('Exact phrase to find in the conversation','anchor',p?.anchor)+
+ field('Optional direct ChatGPT message URL','link',p?.link,false,'url'),v=>{
+   if([v.chat,v.link].some(url=>url&&!chatURL(url)))throw Error('Use a private https://chatgpt.com/c/ conversation link.');
+   t.chat=v.chat;
+   const x=p||{id:uid()};
+   Object.assign(x,{name:v.name,body:v.body,anchor:v.anchor,link:v.link});
+   if(!p)(t.phases??=[]).push(x);
+   t.sample=false;
+   return ()=>reopenPhase(x.id);
+ });
+}
+function reopenPhase(id){
+ render();
+ const row=document.querySelector('details[data-phase="'+id+'"]');
+ if(row){row.open=true;row.scrollIntoView({block:'nearest'})}
+}
+function videoForm(id){
+ const c=by(id),phase=c?.phase||id;
+ const t=db.topics.find(x=>x.phases?.some(p=>p.id===phase));
+ const f=form(c?'Edit video':'Add YouTube video',field('YouTube URL','url',c?.url,true,'url')+
+ '<div class="hint" id="videoHint">Paste a video link to look up its title and channel, or enter them below.</div>'+
+ field('Video title','name',c?.name,true)+field('Channel','channel',c?.channel)+field('One-Sentence Takeaway','take',c?.take,true)+area('Notes and timestamps','body',c?.body),v=>{
+   if(!videoID(v.url))throw Error('Paste a YouTube video, Shorts or youtu.be link.');
+   const x=c||{id:uid(),kind:'source',t:t.id,tags:['youtube'],phase};
+   Object.assign(x,v);
+   if(!c)db.cards.push(x);
+   return ()=>reopenPhase(phase);
+ });
+ const u=f.elements.url,hint=$('#videoHint');
+ let timer;
+ u.oninput=()=>{
+   clearTimeout(timer);
+   const id=videoID(u.value.trim());
+   if(!id){hint.textContent='Enter a complete YouTube video URL.';return}
+   hint.textContent='Looking up video…';
+   timer=setTimeout(async()=>{
+     try{
+       const r=await fetch('https://www.youtube.com/oembed?format=json&url='+encodeURIComponent('https://www.youtube.com/watch?v='+id),{credentials:'omit',signal:AbortSignal.timeout(6000)});
+       if(!r.ok)throw Error();
+       const data=await r.json();
+       if(id!==videoID(u.value.trim()))return;
+       for(const [key,value] of [['name',data.title],['channel',data.author_name]]){
+         const input=f.elements.namedItem(key);
+         if(!input.value||input.value===input.dataset.auto)input.value=input.dataset.auto=value||'';
+       }
+       hint.textContent='Check the title and channel before saving.';
+     }catch{if(id===videoID(u.value.trim()))hint.textContent='Lookup unavailable. Enter the video details below.'}
+   },350);
+ };
+}
 function topicCard(t){
  const s=by(t.s),cards=ofTopic(t.id),n=cards.filter(c=>c.kind==='note').length;
  return `<article class="card"><button class="art" data-do="topic" data-id="${t.id}" aria-label="Open ${esc(t.name)}">${artwork(s.color)}</button><div class="pad">
  <div class="meta">${dot(s)}${esc(s.name)}${t.sample?' · Example':''}</div>
  <h2>${btn('topic',esc(t.name),t.id,'plain')}</h2>
+ ${study(t)}
  <div class="wrap">${tags(tagsFor(t))}</div>
  <div class="line">${cards.length-n} source${cards.length-n===1?'':'s'} · ${n} note${n===1?'':'s'}${btn('topic','Open '+icon('right'),t.id)}</div></div></article>`;
 }
@@ -116,6 +221,7 @@ function render(){
  let title=active?.name||({library:'Research library',source:'Source cards',note:'Atomic notes',overlap:'Shared tags'})[view];
  let out=`<div class="heading"><div>${active?btn(topic?'subjectView':'go','← '+esc(topic?sub.name:'Library'),topic?sub.id:'library'):'<small>Research Lab &nbsp; / &nbsp; Workspace</small>'}<h1>${esc(title)}</h1><p>${view==='overlap'?'Explore questions connected by tags across subjects.':topic?'Collect evidence and connect your ideas.':isTopics?'Explore questions across your subjects.':view==='source'?'Links, PDFs and text with a takeaway for each.':'One idea per note, linked to its evidence.'}</p></div>
  <div class="row">${active?btn(topic?'question':'subject','Edit',active.id):''}${isTopics?btn('question','＋ New topic','','primary'):btn('new','＋ '+(view==='source'?'Source':'Note'),view==='source'?'source':'note','primary')}${topic?btn('new','＋ Source','source'):''}</div></div>`;
+ if(topic&&!canvas)out+=study(topic,true);
  if(view==='overlap')out+='<div class="wrap">'+(tags(tagsAll().filter(shared))||'Use the same tag in two subjects to see connections.')+'</div>';
  if(filter)out+=btn('clear','#'+esc(filter)+' ×','','tag active');
  out+=`<div class="toolbar"><h2>${canvas?'Connected cards':isTopics?'Research topics':'Cards'} · ${canvas||!isTopics?cards.length:topics.length}</h2><div class="group">${btn('grid',icon('grid')+'Grid','',canvas?'':'active')}${btn('canvas',icon('canvas')+'Canvas','',canvas?'active':'')}</div></div>`;
@@ -165,7 +271,7 @@ function question(id){
  const t=by(id);
  form(t?'Edit topic':'New research topic',`<label>Subject<select name="s">${options(db.subjects,t?.s||scope)}</select></label>`+field('Guiding question','name',t?.name,true)+field('Tags · separate with spaces','tags',t?.tags.join(' ')),v=>{
  const x=t||{id:uid()};
- Object.assign(x,{name:/[?？]$/.test(v.name)?v.name:v.name+'?',s:v.s,tags:readTags(v.tags),sample:false});
+ Object.assign(x,{name:v.name,s:v.s,tags:readTags(v.tags),sample:false});
  if(!t)db.topics.unshift(x);
  return ()=>go('topic',x.id);
  });
@@ -360,7 +466,8 @@ const actions={
  close:()=>modal.close(),go:v=>go(v),subjectView:id=>go('subject',id),topic:id=>go('topic',id),
  subject,question,read,connect,
  drive:()=>edit('source',null,true),
- new:kind=>edit(kind),edit:id=>edit(by(id).kind,id),
+ phase:phaseForm,video:videoForm,outline,
+ new:kind=>edit(kind),edit:id=>by(id).phase?videoForm(id):edit(by(id).kind,id),
  grid:()=>{canvas=false;selected='';render()},canvas:()=>{canvas=true;render()},
  clear:()=>{filter='';$('#query').value='';render()},
  dive:()=>{const cards=db.cards.filter(c=>c.kind==='note'||c.url);if(cards.length)read(cards[Math.floor(Math.random()*cards.length)].id);else toast('Save a note or link first.')},

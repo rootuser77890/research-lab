@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "Research Lab phase finder",
+  "version": "1.0.0",
+  "description": "Scroll to the requested study heading in a ChatGPT conversation opened from Research Lab.",
+  "content_scripts": [{
+    "matches": ["https://chatgpt.com/c/*","https://chatgpt.com/g/*/c/*"],
+    "js": ["find.js"],
+    "run_at": "document_idle"
+  }]
+}
