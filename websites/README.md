@@ -12,6 +12,12 @@ Run `node websites/preview.mjs` from the repository root, then visit http://loca
 6. In Canvas, drag card handles. Select Connect on two cards to toggle a solid line. Dashed lines come from references in the text.
 7. Press / to search the current view. Random Dive picks a saved link or note from across the library.
 
+## Link a private PDF
+
+Upload your PDF to a private folder in Google Drive. Choose Share → Copy link with General access set to Restricted. In Research Lab, choose Add → Google Drive file, select a topic, paste the link and enter a title and takeaway. Save and choose Open in Google Drive while signed in to the account that has access.
+
+The app skips title and icon lookups for Drive links. Only the file lives in Drive. Cards and notes stay in this browser, and library exports include the links. Keep exports private.
+
 ## Storage and hosting
 
 The app stores records in localStorage and PDF attachments in IndexedDB. Each browser and site address has a separate library. Export library downloads JSON without the PDF files. Keep copies of PDFs separately. Clearing site data removes local records. Previous Quick Notes are copied into Earlier notes when initializing a library.

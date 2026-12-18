@@ -79,13 +79,25 @@ function topicCard(t){
  <div class="wrap">${tags(tagsFor(t))}</div>
  <div class="line">${cards.length-n} source${cards.length-n===1?'':'s'} · ${n} note${n===1?'':'s'}${btn('topic','Open '+icon('right'),t.id)}</div></div></article>`;
 }
+function driveLink(value){
+ const url=http(value);
+ return !!url && ['drive.google.com','docs.google.com'].includes(url.hostname.toLowerCase().replace(/\.$/,''));
+}
+function driveFile(value){
+ const url=http(value);
+ if(!driveLink(value)||url.protocol!=='https:'||url.port)return false;
+ return /^\/(?:file|document|spreadsheets|presentation)\/(?:u\/\d+\/)?d\/[a-zA-Z0-9_-]+(?:\/|$)/.test(url.pathname)||
+   (url.pathname==='/open' && !!url.searchParams.get('id'));
+}
+const driveHelp='Open the file in Drive, choose Share → Copy link and keep General access set to Restricted. Enter the title yourself. This saves a link in this browser without copying the file or changing permissions.';
 function fav(c){
+ if(driveLink(c.url))return icon('source');
  if(!c.url||c.sample)return icon(c.kind);
  return `<img alt="" src="${esc(c.favicon||new URL(c.url).origin+'/favicon.ico')}">`;
 }
 document.addEventListener('error',e=>{if(e.target.tagName==='IMG')e.target.replaceWith('↗')},true);
 function card(c){
- return `<article class="card"><div class="pad"><div class="meta">${fav(c)}${c.file?'PDF':c.url?esc(new URL(c.url).hostname):c.kind==='note'?'Note':'Text source'}${btn('edit','Edit',c.id)}</div>
+ return `<article class="card"><div class="pad"><div class="meta">${fav(c)}${driveLink(c.url)?'Google Drive':c.file?'PDF':c.url?esc(new URL(c.url).hostname):c.kind==='note'?'Note':'Text source'}${btn('edit','Edit',c.id)}</div>
  <h2>${btn('read',esc(c.name),c.id,'plain')}</h2><p>${esc(c.take||c.summary?.[0]||c.body.slice(0,128).replace(/\[(note|source):.*?\]/g,''))}</p>
  <div class="wrap">${tags(c.tags)}</div><div class="line">${btn('topic',esc(by(c.t).name),c.t,'plain')}</div></div></article>`;
 }
@@ -181,23 +193,24 @@ async function metadata(url){
  const match=(await r.text()).match(/<title[^>]*>([^<]*)/i);
  return {title:match?.[1]};
 }
-function edit(kind,id){
+function edit(kind,id,driveOnly=false){
  if(!db.topics.length)return question();
  const c=by(id)||{},note=kind==='note';
  const sources=db.cards.filter(x=>x.kind==='source'),notes=db.cards.filter(x=>x.kind==='note'&&x!==c);
  const topicId=c.t||(view==='topic'?scope:db.topics.find(t=>t.s===scope)?.id);
  const picker=`<label>Research topic<select name="t">${db.subjects.map(s=>`<optgroup label="${esc(s.name)}">${options(db.topics.filter(t=>t.s===s.id),topicId)}</optgroup>`).join('')}</select></label>`;
  const title=field('Title','name',c.name,true);
- const f=form((id?'Edit ':'New ')+(note?'atomic note':'source'),picker+(note?title+
+ const f=form(driveOnly?'Link a Google Drive file':(id?'Edit ':'New ')+(note?'atomic note':'source'),picker+(note?title+
  `<details ${c.summary?'open':''}><summary>TL;DR · three bullets</summary>${[0,1,2].map(i=>field('Point '+(i+1),'p'+i,c.summary?.[i])).join('')}</details>`+
  area('Markdown note','body',c.body,true)+
  `<div class="hint">Use **bold**, *italic*, ## headings, - lists and &gt; quotes. Insert a reference at the cursor.</div>
  <div class="row"><label>Quote source<select id="cite"><option value="">Choose source</option>${options(sources)}</select></label>
  <label>Link note<select id="link"><option value="">Choose note</option>${options(notes)}</select></label></div>
  <label>Quoted words (optional)<input id="quote"></label><div class="wrap"><button type="button" id="insert">Insert citation</button><button type="button" id="reference">Insert note link</button></div>`:
- field('Source URL','url',c.url,false,'url')+
- `<div class="hint" id="lookup">Paste a public link to fetch its title and icon, or add text or a PDF.</div>`+title+
- `<label>Attach PDF ${esc(c.file)}<input name="pdf" type="file" accept=".pdf,application/pdf"></label>`+
+ (driveOnly?'<a href="https://drive.google.com/drive/my-drive" target="_blank" rel="noopener noreferrer">Open My Drive ↗</a>':'')+
+ field(driveOnly?'Google Drive file link':'Source URL or Google Drive link','url',c.url,driveOnly,'url')+
+ `<div class="hint" id="lookup">${driveOnly||driveLink(c.url)?driveHelp:'Paste a public URL for a title lookup, a Google Drive file link, or add text or a PDF.'}</div>`+title+
+ (driveOnly?'':`<label>Attach local PDF ${esc(c.file)}<input name="pdf" type="file" accept=".pdf,application/pdf"></label>`)+
  area('Source text','body',c.body)+field('One-Sentence Takeaway *','take',c.take,true))+
  field('Tags · #concept #method','tags',c.tags?.join(' ')),async v=>{
  const x={id:c.id||uid(),kind,t:v.t,name:v.name,tags:readTags(v.tags),body:v.body};
@@ -206,11 +219,12 @@ function edit(kind,id){
  if(points.length&&points.length!==3){f.querySelector('details').open=true;throw Error('Complete all three summary points or leave them all blank.')}
  if(points.length)x.summary=points;
  }else{
+ if((driveOnly||driveLink(v.url))&&!driveFile(v.url))throw Error('Use an HTTPS Google Drive file link from Share → Copy link, not a folder.');
  if(v.url&&!http(v.url))throw Error('Use an HTTP or HTTPS link.');
- if(!v.url&&!v.body&&!v.pdf.size&&!c.file)throw Error('Add a link, text or PDF.');
+ if(!v.url&&!v.body&&!v.pdf?.size&&!c.file)throw Error('Add a link, text or PDF.');
  if(!v.take)throw Error('Write a one-sentence takeaway first.');
  Object.assign(x,{url:v.url,take:v.take,file:c.file,favicon:f.dataset.url===v.url?f.dataset.icon:c.url===v.url?c.favicon:undefined});
- if(v.pdf.size){
+ if(v.pdf?.size){
  if(!(await v.pdf.slice(0,5).text()).startsWith('%PDF-'))throw Error('Choose a valid PDF.');
  await pdfStore(x.id,v.pdf);x.file=v.pdf.name;
  }
@@ -235,7 +249,12 @@ function edit(kind,id){
  u.oninput=()=>{
  clearTimeout(delay);
  const raw=u.value.trim(),url=http(raw);
- if(!url)return;
+ if(!url){hint.textContent=driveOnly?driveHelp:"Enter a full URL or leave blank for text or a local PDF.";return;}
+ if(driveOnly||driveLink(raw)){
+   if(n.value===last)n.value=last="";
+   hint.textContent=driveFile(raw)?driveHelp:"Choose a Google Drive file and paste its HTTPS sharing link.";
+   return;
+ }
  const auto=value=>{if(!n.value||n.value===last)n.value=last=value};
  auto(url.hostname);
  f.dataset.icon=url.origin+'/favicon.ico';f.dataset.url=raw;
@@ -249,7 +268,7 @@ function edit(kind,id){
  hint.innerHTML=`<img width="16" height="16" alt="" src="${esc(f.dataset.icon)}"> ${data.title?'Title found. Edit it if needed.':'Title unavailable. You can edit the suggested title.'}`;
  },450);
  };
- f.elements.pdf.onchange=()=>{if(!n.value)n.value=f.elements.pdf.files[0]?.name||''};
+ if(f.elements.pdf)f.elements.pdf.onchange=()=>{if(!n.value)n.value=f.elements.pdf.files[0]?.name||''};
  }
 }
 function inline(text){
@@ -265,7 +284,7 @@ function read(id){
  ${c.summary?'<details open><summary>TL;DR</summary><ul>'+c.summary.map(p=>'<li>'+inline(p)+'</li>').join('')+'</ul></details>':''}
  <div class="meta">${btn('topic',esc(by(c.t).name),c.t)}</div>
  ${c.take?'<div><small>One-Sentence Takeaway</small><p>'+esc(c.take)+'</p></div>':''}
- ${c.url?`<a href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">Open ${esc(new URL(c.url).hostname)} ↗</a>`:''}
+ ${c.url?`<a href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">${driveLink(c.url)?"Open in Google Drive":"Open "+esc(new URL(c.url).hostname)} ↗</a>`:''}
  ${c.file?btn('pdf','Download PDF · '+esc(c.file),id):''}
  <div>${markdown(c.body||'')}</div><div class="wrap">${tags(c.tags)}</div>
  ${related.length?'<small>Linked cards</small>'+related.map(x=>btn('read',esc(x.name),x.id)).join(''):''}
@@ -339,13 +358,14 @@ const actions={
  menu:()=>document.body.classList.toggle('open'),
  close:()=>modal.close(),go:v=>go(v),subjectView:id=>go('subject',id),topic:id=>go('topic',id),
  subject,question,read,connect,
+ drive:()=>edit('source',null,true),
  new:kind=>edit(kind),edit:id=>edit(by(id).kind,id),
  grid:()=>{canvas=false;selected='';render()},canvas:()=>{canvas=true;render()},
  clear:()=>{filter='';$('#query').value='';render()},
  dive:()=>{const cards=db.cards.filter(c=>c.kind==='note'||c.url);if(cards.length)read(cards[Math.floor(Math.random()*cards.length)].id);else toast('Save a note or link first.')},
- add:()=>show('Add to library',`<div class="choices">${btn('subject','＋ Subject')}${btn('question','＋ Research topic')}${btn('new','＋ Source · link, text or PDF','source')}${btn('new','＋ Atomic note','note')}</div>`),
+ add:()=>show('Add to library',`<div class="choices">${btn('subject','＋ Subject')}${btn('question','＋ Research topic')}${btn('drive','＋ Google Drive file')}${btn('new','＋ Source · link, text or PDF','source')}${btn('new','＋ Atomic note','note')}</div>`),
  pdf:async id=>{const file=await pdfStore(id);if(file)download(file,by(id).file);else $('#inside').append('PDF unavailable in this browser.')},
- backup:()=>{download(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),'research-library.json');toast('Exported library data. Attached PDF files stay in this browser.')},
+ backup:()=>{download(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),'research-library.json');toast('Export includes Drive links. Store it privately. Local PDF files are separate.')},
  samples:()=>show('Remove starter examples?',`<p>Edited cards and their parent topics will stay. References from your notes will be preserved.</p><div class="actions">${btn('close','Cancel')}${btn('remove','Remove examples','','primary')}</div>`),
  remove:()=>{
  const keep=new Set(db.cards.filter(c=>!c.sample).map(c=>c.id));
