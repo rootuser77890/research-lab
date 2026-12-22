@@ -185,3 +185,16 @@ code{background:#eee;padding:2px}
  .search{order:1;flex-basis:100%;max-width:none;padding-inline:8px}
  .dive{margin-left:auto}
 }
+
+.phaseList{align-items:stretch}
+.phaseEntry{display:grid;grid-template-rows:auto 1fr auto;gap:12px;padding:20px;flex:1;color:var(--ink);text-decoration:none}
+.phaseEntry strong{font-size:20px;line-height:1.3}
+.phaseEntry span{color:var(--green);font-weight:600}
+.phaseEntry:hover span{text-decoration:underline}
+.phaseEntry:focus-visible{outline:2px solid var(--green);outline-offset:-4px}
+.phasePage{max-width:920px;margin:auto}
+.phasePage nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:16px}
+.phasePage h1{margin:8px 0 24px;font-size:clamp(26px,4vw,40px);line-height:1.2}
+.phasePanel{padding:clamp(14px,3vw,28px);margin-bottom:20px}
+.phasePanel p{line-height:1.65}
+.phasePanel h2{margin:0}

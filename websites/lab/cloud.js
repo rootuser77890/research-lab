@@ -14,7 +14,7 @@ function banner(text,label,action){
 }
 function refreshLibrary(){
  if(modal.open)return toast('Finish editing before refreshing.');
- location.replace(location.pathname);
+ location.replace(location.pathname+location.hash);
 }
 if(projectUrl && publishableKey){
  banner('Checking your cloud library…');
@@ -105,7 +105,7 @@ async function connectLibrary(){
    db=row.library;
    persist=value=>{pending=structuredClone(value);flush()};
    modal.close();
-   if(!restoreLesson())go('library');
+   if(!restoreLesson()&&!restoreRoute())go('library');
    status('Cloud library · saved');
  }
  const {data,error:loadError}=await table().select('revision,library').eq('owner',owner).maybeSingle();

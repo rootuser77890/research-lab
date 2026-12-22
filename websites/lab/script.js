@@ -46,8 +46,24 @@ const dot=s=>`<i class="dot" style="--color:${palette[s.color]}"></i>`;
 const btn=(action,text,id='',cls='')=>`<button class="${cls}" data-do="${action}" data-id="${id}">${text}</button>`;
 let view='library',scope='',filter='',canvas=false,selected='',timer;
 function toast(text){$('#notice').textContent=text;clearTimeout(timer);timer=setTimeout(()=>$('#notice').textContent='',3500)}
-function go(v,id=''){
- if(history.state?.returnLesson)history.replaceState(null,'');
+let currentPhase='';
+function restoreRoute(){
+ const match=/^#(phase|topic)\/([\w-]+)$/.exec(location.hash);
+ if(!match)return false;
+ const [,kind,id]=match;
+ if(!db.topics.some(t=>kind==='topic'?t.id===id:t.phases?.some(p=>p.id===id)))return false;
+ go(kind,id,true);
+ return true;
+}
+window.addEventListener('popstate',()=>{
+ modal.close();
+ if(!restoreLesson()&&!restoreRoute())go('library','',true);
+});
+function go(v,id='',restoring=false){
+ const hash=['phase','topic'].includes(v)?'#'+v+'/'+id:'';
+ if(!restoring&&hash!==location.hash)history.pushState(null,'',location.pathname+location.search+hash);
+ currentPhase=v==='phase'?id:'';
+ if(currentPhase){id=phaseInfo(currentPhase).t.id;v='topic'}
  view=v;scope=id;filter='';canvas=false;selected='';$('#query').value='';render();window.scrollTo(0,0);
 }
 function artwork(i){
@@ -131,8 +147,8 @@ function restoreLesson(){
  if(!id||!c)return false;
  const t=by(c.t),p=t?.phases?.find((x,i)=>lessons(t,i).includes(c));
  if(!p)return false;
- go('topic',t.id);
- reopenPhase(p.id);
+ history.replaceState(null,'',location.pathname+location.search+'#phase/'+p.id);
+ go('phase',p.id,true);
  const row=all('a[data-return]').find(a=>a.dataset.return===id);
  row?.scrollIntoView({block:'center'});
  row?.focus({preventScroll:true});
@@ -232,20 +248,37 @@ function lessonReader(id){
 function study(t){
  const phases=t.phases||[];
  const rows=phases.map((p,i)=>{
-   const videos=ofTopic(t.id).filter(c=>c.phase===p.id);
-   const jump=jumpURL(t,p);
    const items=lessons(t,i);
-   return `<article class="card phaseCard"><details data-phase="${p.id}"><summary><small>Phase ${padded(i+1)} · ${items.length?items.length+' lesson'+(items.length===1?'':'s'):'Overview'}</small><strong>${esc(p.name)}</strong></summary>
-    ${lessonList(items)}
-    ${items.length?btn('linkLessons','Edit lesson chats',p.id):''}
-    ${btn('assess','Assessment · '+assessmentLabel(p),p.id)}
-    <p>${esc(p.body)}</p>
-    ${jump&&!p.link?`<div class="hint">If the chat opens elsewhere, use Find for “${esc(p.anchor||p.name)}”.</div>`:''}
-    ${videos.map(c=>`<div class="lesson">${external(c.url,c.name)}<div class="hint">${esc(c.channel)}</div>${esc(c.take)}<p>${esc(c.body)}</p>${btn('video', 'Edit video',c.id)}</div>`).join('')}
-    <div class="row">${btn('addLesson','＋ Lesson',p.id)}${btn('video','＋ YouTube',p.id)}${btn('phase','Edit phase',p.id)}</div></details>
-    <div class="phaseActions">${btn(items.length?'lesson':'phaseReader','Website reader',items[0]?.id||p.id,'primary')}${jump?external(jump,'Open in ChatGPT'):''}</div></article>`;
+   return `<article class="card phaseCard"><a class="phaseEntry" href="#phase/${p.id}">
+    <small>Phase ${padded(i+1)} · ${items.length?items.length+' lesson'+(items.length===1?'':'s'):'Overview'}</small>
+    <strong>${esc(p.name)}</strong><span>${items.length?'View lessons':'Open phase'} →</span></a>
+    <div class="phaseActions">${btn('assess','Assessment · '+assessmentLabel(p),p.id)}</div></article>`;
  }).join('');
  return `<section class="study"><h2>Study phases</h2><div class="phaseList">${rows}</div>${btn('phase','＋ Add phase',t.id)}${btn('outline','Import outline',t.id)}</section>`;
+}
+function phasePage(id,q){
+ const {t,i,p,items}=phaseInfo(id);
+ const videos=ofTopic(t.id).filter(c=>c.phase===id);
+ const jump=jumpURL(t,p);
+ const shown=q?items.filter(c=>matches(c,q)):items;
+ const step=(index,label)=>t.phases[index]?btn('openPhase',label,t.phases[index].id):'';
+ return `<section class="study phasePage">
+    <nav>${btn('topic','← All phases',t.id)}<div>${step(i-1,'← Previous')}${step(i+1,'Next →')}</div></nav>
+    <small>${esc(t.name)} · Phase ${padded(i+1)} of ${padded(t.phases.length)}</small>
+    <h1>${esc(p.name)}</h1>
+    <article class="card phasePanel">
+    <nav><h2>Lessons · ${shown.length}</h2>${btn('addLesson','＋ Add lesson',p.id,'primary')}</nav>
+    ${q&&!shown.length?'<p>No matching lessons.</p>':lessonList(shown)}
+    <div class="row">
+    ${items.length?btn('linkLessons','Edit lesson chats',p.id):''}
+    ${btn('assess','Assessment · '+assessmentLabel(p),p.id)}
+    </div></article>
+    <article class="card phasePanel"><h2>Phase overview</h2>
+    <p>${esc(p.body)}</p>
+    <div class="row">${btn('phaseReader','Website reader',p.id)}${jump?external(jump,'Open in ChatGPT'):''}${btn('phase','Edit phase',p.id)}</div>
+    ${jump&&!p.link?`<div class="hint">If the chat opens elsewhere, use Find for “${esc(p.anchor||p.name)}”.</div>`:''}
+    ${videos.map(c=>`<div class="lesson">${external(c.url,c.name)}<div class="hint">${esc(c.channel)}</div>${esc(c.take)}<p>${esc(c.body)}</p>${btn('video', 'Edit video',c.id)}</div>`).join('')}
+    <div class="row">${btn('video','＋ YouTube',p.id)}</div></article></section>`;
 }
 function outline(id){
  const t=by(id);
@@ -279,9 +312,7 @@ function phaseForm(id){
  });
 }
 function reopenPhase(id){
- render();
- const row=document.querySelector('details[data-phase="'+id+'"]');
- if(row){row.open=true;row.scrollIntoView({block:'nearest'})}
+ go('phase',id);
 }
 function videoForm(id){
  const c=by(id),phase=c?.phase||id;
@@ -354,6 +385,9 @@ function render(){
  $('#menu').innerHTML=Object.entries(nav).map(([v,name])=>btn('go',icon(v)+name,v,view===v?'active':'')).join('');
  $('#subjects').innerHTML=db.subjects.map(s=>btn('subjectView',dot(s)+esc(s.name)+`<span>${db.topics.filter(t=>t.s===s.id).length}</span>`,s.id,s===sub?'active':'')).join('');
  $('#tags').innerHTML=tags(tagsAll())||'Add tags to a topic';
+ const phase=topic?.phases?.find(p=>p.id===currentPhase);
+ document.title=(phase?.name||topic?.name||'Library')+' · Research Lab';
+ if(phase){$('#page').innerHTML=phasePage(phase.id,q);return}
  let topics=db.topics.filter(t=>(!sub||sub.id===t.s)&&(!topic||topic===t)&&(!filter||tagsFor(t).includes(filter))&&(view!=='overlap'||tagsFor(t).some(shared)));
  let cards=db.cards.filter(c=>topics.some(t=>t.id===c.t)&&(view!=='source'&&view!=='note'||c.kind===view)&&(!filter||c.tags.includes(filter)||by(c.t).tags.includes(filter))&&(!q||matches(c,q)||matches(by(c.t),q)||matches(by(by(c.t).s),q)));
  topics=topics.filter(t=>!q||matches(t,q)||matches(by(t.s),q)||cards.some(c=>c.t===t.id));
@@ -361,12 +395,19 @@ function render(){
  let title=active?.name||({library:'Research library',source:'Source cards',note:'Atomic notes',overlap:'Shared tags'})[view];
  let out=`<div class="heading"><div>${active?btn(topic?'subjectView':'go','← '+esc(topic?sub.name:'Library'),topic?sub.id:'library'):'<small>Research Lab &nbsp; / &nbsp; Workspace</small>'}<h1>${esc(title)}</h1><p>${view==='overlap'?'Explore questions connected by tags across subjects.':topic?'Collect evidence and connect your ideas.':isTopics?'Explore questions across your subjects.':view==='source'?'Links, PDFs and text with a takeaway for each.':'One idea per note, linked to its evidence.'}</p></div>
  <div class="row">${active?btn(topic?'question':'subject','Edit',active.id):''}${isTopics?btn('question','＋ New topic','','primary'):btn('new','＋ '+(view==='source'?'Source':'Note'),view==='source'?'source':'note','primary')}${topic?btn('new','＋ Source','source'):''}</div></div>`;
- if(topic&&!canvas)out+=study(topic);
+ if(topic&&!canvas){
+   out+=study(topic);
+   if(!q&&topic.phases?.length){
+     const grouped=new Set(topic.phases.flatMap((p,i)=>lessons(topic,i)));
+     cards=cards.filter(c=>!grouped.has(c));
+   }
+ }
  if(view==='overlap')out+='<div class="wrap">'+(tags(tagsAll().filter(shared))||'Use the same tag in two subjects to see connections.')+'</div>';
  if(filter)out+=btn('clear','#'+esc(filter)+' ×','','tag active');
  out+=`<div class="toolbar"><h2>${canvas?'Connected cards':isTopics?'Research topics':'Cards'} · ${canvas||!isTopics?cards.length:topics.length}</h2><div class="group">${btn('grid',icon('grid')+'Grid','',canvas?'':'active')}${btn('canvas',icon('canvas')+'Canvas','',canvas?'active':'')}</div></div>`;
  if(canvas&&cards.length)out+=board(cards);
  else if((canvas||!isTopics?cards:topics).length)out+='<div class="grid">'+(isTopics?topics.map(topicCard):cards.map(card)).join('')+'</div>';
+ else if(topic?.phases?.length&&!canvas&&!q&&!filter)out+='<div class="empty">Lessons are inside each phase. Other notes and sources appear here.</div>';
  else out+='<div class="empty">No matches here. '+(q||filter?btn('clear','Clear filters'):btn('add','Add to library'))+'</div>';
  if(isTopics&&!canvas&&cards.length)out+=`<div class="toolbar"><h2>${q?'Matching cards':'From the archive'}</h2></div><div class="strip">${cards.slice().reverse().slice(0,q?cards.length:6).map(c=>`<div class="row"><div class="tile ${c.kind}">${icon(c.kind)}</div>${btn('read',esc(c.name),c.id,'plain')}<span class="muted">${esc(by(by(c.t).s).name)}</span>${btn('read','View',c.id)}</div>`).join('')}</div>`;
  if(view==='library'&&db.subjects.some(s=>s.sample))out+=`<p class="hint">Starter examples are included in this library. ${btn('samples','Remove examples')}</p>`;
@@ -610,15 +651,14 @@ const actions={
  close:()=>modal.close(),go:v=>go(v),subjectView:id=>go('subject',id),topic:id=>go('topic',id),
  subject,question,read,connect,
  drive:()=>edit('source',null,true),
- phase:phaseForm,video:videoForm,outline,
+ openPhase:reopenPhase,phase:phaseForm,video:videoForm,outline,
  linkLessons,lessonPDF,
  assess,studied:id=>{
    const c=by(id);
    c.studied=!c.studied;
    save();
    $('#inside [data-do="studied"]').textContent=c.studied?'Studied · Undo':'Mark as studied';
-   const row=all('details[data-phase]').find(el=>el.querySelector('[data-do="lesson"][data-id="'+id+'"]'));
-   if(row)row.querySelector('.lessonLinks').outerHTML=lessonList(phaseInfo(row.dataset.phase).items);
+   render();
  },
  lesson:lessonReader,phaseReader,addLesson:id=>edit('note',null,false,id),
  new:kind=>edit(kind),edit:id=>by(id).phase?videoForm(id):edit(by(id).kind,id),
@@ -648,7 +688,7 @@ document.addEventListener('click',e=>{
  if(b.closest('aside'))document.body.classList.remove('open');
  if(b.dataset.tag!==undefined){
  modal.close();const tag=b.dataset.tag;
- if(view!=='overlap'){ view='library';scope='';canvas=false;selected='';$('#query').value=''; }
+ if(view!=='overlap'){const previous=filter;go('library');filter=previous}
  filter=filter===tag?'':tag;render();window.scrollTo(0,0);return;
  }
  if(b.dataset.do){
@@ -661,4 +701,4 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Escape')document.body.classList.remove('open');
  if(e.key==='/'&&!modal.open&&e.target!==$('#query')){e.preventDefault();$('#query').focus()}
 });
-if(!restoreLesson())render();
+if(!restoreLesson()&&!restoreRoute())render();
