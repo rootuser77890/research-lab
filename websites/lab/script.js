@@ -172,6 +172,24 @@ document.addEventListener('click',e=>{
  if(a&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey)history.replaceState({returnLesson:a.dataset.return},'');
 });
 window.addEventListener('pageshow',e=>{if(e.persisted&&history.state?.returnLesson)history.replaceState(null,'')});
+function importLessons(id){
+ const {t,i,p}=phaseInfo(id);
+ form('Import lessons',area('JSON array of lessons with title, answer and optional chat URL','lessons','',true),v=>{
+   const list=JSON.parse(v.lessons);
+   if(lessons(t,i).length)throw Error('Choose an empty phase.');
+   if(!Array.isArray(list)||!list.length||list.length>99)throw Error('Provide 1 to 99 lessons.');
+   const names=new Set();
+   const cards=list.map((item,k)=>{
+     const {title,answer,chat}=item||{};
+     if(typeof title!=='string'||!title.trim()||names.has(title.trim())||typeof answer!=='string'||!answer.trim()||(chat&&!chatURL(chat)))throw Error('Check lesson '+(k+1));
+     names.add(title.trim());
+     const label='Phase '+padded(i+1)+' · '+padded(k+1)+' — ';
+     return {id:uid(),kind:'note',t:t.id,lessonPhase:p.id,name:label+title.trim(),body:title.trim(),studyAnswer:answer.trim(),chat:chat||'',tags:['phase'+padded(i+1),'lesson'+padded(k+1)]};
+   });
+   db.cards.push(...cards);
+   return ()=>reopenPhase(id);
+ });
+}
 function editAnswers(id){
  const {items}=phaseInfo(id);
  form('Lesson answers',items.map(c=>area(esc(lessonTitle(c)),'answer'+c.id,c.studyAnswer)).join(''),values=>{
@@ -321,7 +339,7 @@ function phasePage(id,q){
     <nav><h2>Lessons · ${shown.length}</h2>${btn('addLesson','＋ Add lesson',p.id,'primary')}</nav>
     ${q&&!shown.length?'<p>No matching lessons.</p>':lessonList(shown)}
     <div class="row">
-    ${items.length?btn('editAnswers','Edit lesson answers',p.id)+btn('linkLessons','Edit lesson chats',p.id):''}
+    ${items.length?btn('editAnswers','Edit lesson answers',p.id)+btn('linkLessons','Edit lesson chats',p.id):btn('importLessons','Import lessons',p.id)}
     ${btn('assess','Assessment · '+assessmentLabel(p),p.id)}
     </div></article>
     <article class="card phasePanel"><h2>Phase overview</h2>
@@ -702,7 +720,7 @@ const actions={
  subject,question,read,connect,
  drive:()=>edit('source',null,true),
  openPhase:reopenPhase,phase:phaseForm,video:videoForm,outline,
- linkLessons,lessonPDF,attachChat,editAnswers,
+ linkLessons,lessonPDF,attachChat,editAnswers,importLessons,
  assess,studied:id=>{
    const c=by(id);
    c.studied=!c.studied;
