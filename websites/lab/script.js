@@ -47,6 +47,7 @@ const btn=(action,text,id='',cls='')=>`<button class="${cls}" data-do="${action}
 let view='library',scope='',filter='',canvas=false,selected='',timer;
 function toast(text){$('#notice').textContent=text;clearTimeout(timer);timer=setTimeout(()=>$('#notice').textContent='',3500)}
 function go(v,id=''){
+ if(history.state?.returnLesson)history.replaceState(null,'');
  view=v;scope=id;filter='';canvas=false;selected='';$('#query').value='';render();window.scrollTo(0,0);
 }
 function artwork(i){
@@ -105,8 +106,75 @@ function phaseInfo(id){
  const i=t.phases.findIndex(p=>p.id===id);
  return {t,i,p:t.phases[i],items:lessons(t,i)};
 }
+function lessonTools(c){
+ const url=chatURL(c.chat);
+ return `<div class="lessonTools">${url?`<a href="${esc(url)}" data-return="${c.id}" rel="noreferrer">ChatGPT ↗</a>`:''}${btn('lessonPDF','PDF ↓',c.id)}</div>`;
+}
 function lessonList(items){
- return items.length?`<div class="lessonLinks">${items.map((c,j)=>btn('lesson',`<span>${padded(j+1)}</span>${esc(lessonTitle(c))}${c.studied?' · Studied':''}`,c.id)).join('')}</div>`:'<p class="hint">Only the phase overview is available so far.</p>';
+ return items.length?`<div class="lessonLinks">${items.map((c,j)=>{
+ const title=`<span>${padded(j+1)}</span>${esc(lessonTitle(c))}${c.studied?' · Studied':''}`;
+ const url=chatURL(c.chat);
+ return `<div class="lessonItem">${url?`<a class="lessonName" data-return="${c.id}" href="${esc(url)}" rel="noreferrer">${title}</a>`:btn('lesson',title,c.id)}<div class="lessonTools">${url?btn('lesson','Reader',c.id):''}${btn('lessonPDF','PDF ↓',c.id)}</div></div>`;
+ }).join('')}</div>`+(items.some(c=>chatURL(c.chat))?'<p class="hint">Lesson titles open ChatGPT in this tab. Use Back to return here.</p>':''):'<p class="hint">Only the phase overview is available so far.</p>';
+}
+function linkLessons(id){
+ const {items}=phaseInfo(id);
+ form('Lesson chats',items.map(c=>field(esc(lessonTitle(c)),'chat'+c.id,c.chat,false,'url')).join(''),v=>{
+   const urls=items.map(c=>v['chat'+c.id]);
+   if(urls.some(u=>u&&!chatURL(u)))throw Error('Use private ChatGPT conversation links.');
+   items.forEach((c,i)=>c.chat=urls[i]);
+   return ()=>reopenPhase(id);
+ });
+}
+function restoreLesson(){
+ const id=history.state?.returnLesson,c=by(id);
+ if(!id||!c)return false;
+ const t=by(c.t),p=t?.phases?.find((x,i)=>lessons(t,i).includes(c));
+ if(!p)return false;
+ go('topic',t.id);
+ reopenPhase(p.id);
+ const row=all('a[data-return]').find(a=>a.dataset.return===id);
+ row?.scrollIntoView({block:'center'});
+ row?.focus({preventScroll:true});
+ return true;
+}
+document.addEventListener('click',e=>{
+ const a=e.target.closest('a[data-return]');
+ if(a&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey)history.replaceState({returnLesson:a.dataset.return},'');
+});
+window.addEventListener('pageshow',e=>{if(e.persisted&&history.state?.returnLesson)history.replaceState(null,'')});
+async function lessonPDF(id){
+ const c=by(id);
+ try{
+   const {jsPDF}=await import('https://cdn.jsdelivr.net/npm/jspdf@4.2.1/+esm');
+   const doc=new jsPDF({unit:'pt',format:'a4'});
+   const clean=s=>s.replace(/→/g,'->').replace(/[–—]/g,'-').replace(/[’‘]/g,"'").replace(/[“”]/g,'"').replace(/[*\x60]/g,'');
+   let y;
+   function page(){
+     doc.setFillColor('#14574e').rect(0,0,596,8,'F');
+     doc.setFont('helvetica','bold').setFontSize(11).setTextColor('#14574e');
+     doc.text('RESEARCH LAB     /     STUDY NOTES',48,48);
+     doc.text(String(doc.getNumberOfPages()),545,805,{align:'right'});
+     y=90;
+   }
+   function write(str,size,bold=false){
+     doc.setFont('helvetica',bold?'bold':'normal').setFontSize(size);
+     const lines=doc.splitTextToSize(clean(str),495);
+     for(const line of lines){
+       if(y>765-(bold?36:0)){doc.addPage();page()}
+       doc.setFont('helvetica',bold?'bold':'normal').setFontSize(size).setTextColor(bold?'#14574e':'#20363b');
+       doc.text(line,48,y);y+=size*1.48;
+     }
+     y+=9;
+   }
+   page();write(c.name,22,true);
+   for(const line of [...(c.summary||[]),...c.body.split('\n')]){
+     if(!line.trim())continue;
+     const heading=/^#{1,4} /.test(line);
+     write(line.replace(/^#{1,4} /,''),heading?16:13,heading);
+   }
+   doc.save(c.name.replace(/[^\w -]/g,'').trim().slice(0,90)+'.pdf');
+ }catch{toast('Could not create the PDF. Check your connection and retry.')}
 }
 function assessmentLabel(p){
  return Number.isFinite(p.score)?p.score+'%':p.assessing?'In progress':'No score yet';
@@ -152,6 +220,7 @@ function lessonReader(id){
  show(lessonTitle(c),`<div class="reader">
  ${btn('phaseReader','← Phase '+padded(i+1)+' · '+esc(phase.name),phase.id)}
  <small>Lesson ${j+1} of ${items.length}</small>
+ ${lessonTools(c)}
  ${c.summary?'<details><summary>TL;DR</summary><ul>'+c.summary.map(x=>'<li>'+inline(x)+'</li>').join('')+'</ul></details>':''}
  <div class="lessonBody">${markdown(c.body||'')}</div>
  ${btn('studied',c.studied?'Studied · Undo':'Mark as studied',id)}
@@ -165,6 +234,7 @@ function study(t){
    const items=lessons(t,i);
    return `<article class="card phaseCard"><details data-phase="${p.id}"><summary><small>Phase ${padded(i+1)} · ${items.length?items.length+' lesson'+(items.length===1?'':'s'):'Overview'}</small><strong>${esc(p.name)}</strong></summary>
     ${lessonList(items)}
+    ${items.length?btn('linkLessons','Edit lesson chats',p.id):''}
     ${btn('assess','Assessment · '+assessmentLabel(p),p.id)}
     <p>${esc(p.body)}</p>
     ${jump&&!p.link?`<div class="hint">If the chat opens elsewhere, use Find for “${esc(p.anchor||p.name)}”.</div>`:''}
@@ -538,6 +608,7 @@ const actions={
  subject,question,read,connect,
  drive:()=>edit('source',null,true),
  phase:phaseForm,video:videoForm,outline,
+ linkLessons,lessonPDF,
  assess,studied:id=>{
    const c=by(id);
    c.studied=!c.studied;
@@ -587,4 +658,4 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Escape')document.body.classList.remove('open');
  if(e.key==='/'&&!modal.open&&e.target!==$('#query')){e.preventDefault();$('#query').focus()}
 });
-render();
+if(!restoreLesson())render();

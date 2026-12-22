@@ -105,7 +105,7 @@ async function connectLibrary(){
    db=row.library;
    persist=value=>{pending=structuredClone(value);flush()};
    modal.close();
-   go('library');
+   if(!restoreLesson())go('library');
    status('Cloud library · saved');
  }
  const {data,error:loadError}=await table().select('revision,library').eq('owner',owner).maybeSingle();

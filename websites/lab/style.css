@@ -120,6 +120,11 @@ summary{cursor:pointer;font-weight:650;color:var(--green)}
 .lessonLinks{display:grid;margin:10px 0}
 .lessonLinks button,.reader .lessonLinks button{text-align:left;justify-content:start;padding:11px 4px;line-height:1.4;border-radius:0;border-bottom:1px solid var(--line);text-decoration:none;font-size:15px}
 .lessonLinks span{color:var(--muted);font-size:12px}
+.lessonItem{padding:10px 0;border-bottom:1px solid var(--line)}
+.lessonName,.reader .lessonName{display:flex;align-items:baseline;gap:8px;font-weight:600;text-decoration:none;color:var(--ink);padding:5px 0}
+.lessonName:hover,.lessonName:focus{text-decoration:underline;color:var(--green)}
+.lessonTools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:5px 0}
+.lessonTools button,.reader .lessonTools button,.lessonTools a{font-size:13px;font-weight:600;padding:7px 12px;border:1px solid var(--line);border-radius:8px;color:var(--green);text-decoration:none}
 .lessonBody{font-size:17px;line-height:1.7;overflow-wrap:anywhere}
 .lessonBody h3{margin:12px 0 6px}
 .lessonBody br{display:none}
