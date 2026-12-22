@@ -92,16 +92,50 @@ function videoID(raw){
  return /^[\w-]{11}$/.test(id||'')?id:'';
 }
 const external=(url,label)=>`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)} ↗</a>`;
+const padded=n=>String(n).padStart(2,'0');
+const lessonTitle=c=>c.name.replace(/^phase\s*\d+\s*·\s*\d+\s*—\s*/i,'');
+function lessons(t,i){
+ const tag='phase'+padded(i+1);
+ const order=c=>Number(c.tags.find(x=>/^lesson\d+$/.test(x))?.slice(6)||99999);
+ return ofTopic(t.id).filter(c=>c.kind==='note'&&(c.lessonPhase?c.lessonPhase===t.phases[i].id:c.tags.includes(tag)||new RegExp('^phase 0?'+(i+1)+' ·','i').test(c.name)))
+ .sort((a,b)=>order(a)-order(b)||a.name.localeCompare(b.name,undefined,{numeric:true}));
+}
+function phaseInfo(id){
+ const t=db.topics.find(t=>t.phases?.some(p=>p.id===id));
+ const i=t.phases.findIndex(p=>p.id===id);
+ return {t,i,p:t.phases[i],items:lessons(t,i)};
+}
+function lessonList(items){
+ return items.length?`<div class="lessonLinks">${items.map((c,j)=>btn('lesson',`<span>${padded(j+1)}</span>${esc(lessonTitle(c))}`,c.id)).join('')}</div>`:'<p class="hint">Only the phase overview is available so far.</p>';
+}
+function phaseReader(id){
+ const {p,i,items}=phaseInfo(id);
+ show(p.name,`<div class="reader"><small>Phase ${padded(i+1)} · Overview</small><div>${markdown(p.body||'')}</div>${lessonList(items)}</div>`);
+}
+function lessonReader(id){
+ const c=by(id),t=by(c.t);
+ const phase=t.phases.find((p,i)=>lessons(t,i).some(n=>n.id===id));
+ const {i,items}=phaseInfo(phase.id),j=items.indexOf(c);
+ show(lessonTitle(c),`<div class="reader">
+ ${btn('phaseReader','← Phase '+padded(i+1)+' · '+esc(phase.name),phase.id)}
+ <small>Lesson ${j+1} of ${items.length}</small>
+ ${c.summary?'<details><summary>TL;DR</summary><ul>'+c.summary.map(x=>'<li>'+inline(x)+'</li>').join('')+'</ul></details>':''}
+ <div class="lessonBody">${markdown(c.body||'')}</div>
+ <div class="line">${j?btn('lesson','← Previous',items[j-1].id):''}${j+1<items.length?btn('lesson','Next lesson →',items[j+1].id):btn('close','Finish reading')}</div></div>`);
+}
 function study(t){
  const phases=t.phases||[];
  const rows=phases.map((p,i)=>{
    const videos=ofTopic(t.id).filter(c=>c.phase===p.id);
    const jump=jumpURL(t,p);
-   return `<details data-phase="${p.id}"><summary>${String(i+1).padStart(2,'0')} · ${esc(p.name)}</summary>
+   const items=lessons(t,i);
+   return `<article class="card phaseCard"><details data-phase="${p.id}"><summary><small>Phase ${padded(i+1)} · ${items.length?items.length+' lesson'+(items.length===1?'':'s'):'Overview'}</small><strong>${esc(p.name)}</strong></summary>
+    ${lessonList(items)}
     <p>${esc(p.body)}</p>
-    ${jump?external(jump,'Open phase in ChatGPT')+(p.link?'':`<div class="hint">If the chat opens elsewhere, use Find for “${esc(p.anchor||p.name)}”.</div>`):''}
+    ${jump&&!p.link?`<div class="hint">If the chat opens elsewhere, use Find for “${esc(p.anchor||p.name)}”.</div>`:''}
     ${videos.map(c=>`<div class="lesson">${external(c.url,c.name)}<div class="hint">${esc(c.channel)}</div>${esc(c.take)}<p>${esc(c.body)}</p>${btn('video', 'Edit video',c.id)}</div>`).join('')}
-    <div class="row">${btn('video','＋ YouTube',p.id)}${btn('phase','Edit phase',p.id)}</div></details>`;
+    <div class="row">${btn('addLesson','＋ Lesson',p.id)}${btn('video','＋ YouTube',p.id)}${btn('phase','Edit phase',p.id)}</div></details>
+    <div class="phaseActions">${btn(items.length?'lesson':'phaseReader','Website reader',items[0]?.id||p.id,'primary')}${jump?external(jump,'Open in ChatGPT'):''}</div></article>`;
  }).join('');
  return `<section class="study"><h2>Study phases</h2><div class="phaseList">${rows}</div>${btn('phase','＋ Add phase',t.id)}${btn('outline','Import outline',t.id)}</section>`;
 }
@@ -298,7 +332,7 @@ async function metadata(url){
  const match=(await r.text()).match(/<title[^>]*>([^<]*)/i);
  return {title:match?.[1]};
 }
-function edit(kind,id,driveOnly=false){
+function edit(kind,id,driveOnly=false,lessonPhase=''){
  if(!db.topics.length)return question();
  const c=by(id)||{},note=kind==='note';
  const sources=db.cards.filter(x=>x.kind==='source'),notes=db.cards.filter(x=>x.kind==='note'&&x!==c);
@@ -319,6 +353,10 @@ function edit(kind,id,driveOnly=false){
  area('Source text','body',c.body)+field('One-Sentence Takeaway *','take',c.take,true))+
  field('Tags · #concept #method','tags',c.tags?.join(' ')),async v=>{
  const x={id:c.id||uid(),kind,t:v.t,name:v.name,tags:readTags(v.tags),body:v.body};
+ if(lessonPhase){
+   if(!by(v.t).phases?.some(p=>p.id===lessonPhase))throw Error('Choose the original topic for this lesson.');
+   x.lessonPhase=lessonPhase;
+ }
  if(note){
  const points=[v.p0,v.p1,v.p2].filter(Boolean);
  if(points.length&&points.length!==3){f.querySelector('details').open=true;throw Error('Complete all three summary points or leave them all blank.')}
@@ -335,7 +373,7 @@ function edit(kind,id,driveOnly=false){
  }
  }
  if(id)Object.assign(c,{summary:undefined,sample:false},x);else db.cards.push(x);
- return ()=>{go('topic',x.t);read(x.id)};
+ return ()=>{if(lessonPhase)return reopenPhase(lessonPhase);go('topic',x.t);read(x.id)};
  });
  if(note){
  const insert=(select,type)=>{
@@ -465,6 +503,7 @@ const actions={
  subject,question,read,connect,
  drive:()=>edit('source',null,true),
  phase:phaseForm,video:videoForm,outline,
+ lesson:lessonReader,phaseReader,addLesson:id=>edit('note',null,false,id),
  new:kind=>edit(kind),edit:id=>by(id).phase?videoForm(id):edit(by(id).kind,id),
  grid:()=>{canvas=false;selected='';render()},canvas:()=>{canvas=true;render()},
  clear:()=>{filter='';$('#query').value='';render()},

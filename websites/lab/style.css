@@ -99,9 +99,24 @@ form .row{align-items:end}
 details{border-radius:12px;background:#eef5f1;padding:13px 17px}
 summary{cursor:pointer;font-weight:650;color:var(--green)}
 .study{min-width:0;overflow-wrap:anywhere}
-.phaseList{display:grid;gap:6px;margin:12px 0}
-.study details{padding:10px 12px;border:1px solid var(--line)}
-.study summary{font-size:15px;line-height:1.45}
+.phaseList{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,325px),1fr));gap:16px;margin:18px 0;align-items:start}
+.phaseCard{border-top:3px solid var(--green)}
+.study .phaseCard details{background:transparent;padding:16px 18px;border-radius:0}
+.phaseCard summary{list-style:none;position:relative;padding-right:24px;min-height:84px}
+.phaseCard summary::-webkit-details-marker{display:none}
+.phaseCard summary:after{content:'+';position:absolute;top:0;right:0;font:22px/1 sans-serif;color:var(--green)}
+.phaseCard details[open] summary:after{content:'−'}
+.phaseCard summary strong{display:block;color:var(--ink);font-size:19px;line-height:1.3;margin-top:8px}
+.phaseActions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);padding:12px 14px;font-size:13px;font-weight:600}
+.phaseActions .primary{padding:10px}
+.lessonLinks{display:grid;margin:10px 0}
+.lessonLinks button,.reader .lessonLinks button{text-align:left;justify-content:start;padding:11px 4px;line-height:1.4;border-radius:0;border-bottom:1px solid var(--line);text-decoration:none;font-size:15px}
+.lessonLinks span{color:var(--muted);font-size:12px}
+.lessonBody{font-size:17px;line-height:1.7;overflow-wrap:anywhere}
+.lessonBody h3{margin:12px 0 6px}
+.lessonBody br{display:none}
+.lessonBody p{margin-bottom:14px}
+dialog:has(.lessonBody){width:min(750px,95vw)}
 .study p{white-space:pre-line;margin:10px 0}
 .study .row{flex-wrap:wrap;margin-top:8px;gap:4px}
 .study .row button{padding:7px;font-size:13px;color:var(--green)}
