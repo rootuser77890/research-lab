@@ -127,7 +127,7 @@ function lessonChat(c){
  return url?`<a href="${esc(url)}" target="_self" data-return="${c.id}" rel="noreferrer">Ask in ChatGPT</a>`:btn('attachChat','Link lesson chat',c.id);
 }
 function lessonTools(c,reader=false){
- return `<div class="lessonTools">${reader?btn('lesson','Reader',c.id):''}${btn('lessonPDF','Study PDF',c.id)}${lessonChat(c)}</div>`;
+ return `<div class="lessonTools">${reader?btn('lesson',c.studyAnswer?'Lesson':'Reader',c.id):''}${btn('lessonPDF','Study PDF',c.id)}${lessonChat(c)}</div>`;
 }
 function attachChat(id){
  const c=by(id),t=by(c.t);
@@ -172,14 +172,25 @@ document.addEventListener('click',e=>{
  if(a&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey)history.replaceState({returnLesson:a.dataset.return},'');
 });
 window.addEventListener('pageshow',e=>{if(e.persisted&&history.state?.returnLesson)history.replaceState(null,'')});
-function lessonPDF(id){
- const c=by(id);
- try{
+function editAnswers(id){
+ const {items}=phaseInfo(id);
+ form('Lesson answers',items.map(c=>area(esc(lessonTitle(c)),'answer'+c.id,c.studyAnswer)).join(''),values=>{
+   const updates=items.map(c=>{
+     const studyAnswer=values['answer'+c.id];
+     if(studyAnswer===(c.studyAnswer||''))return {};
+     return {studyAnswer,studyFile:studyAnswer?makeStudyPDF(c,studyAnswer).output('datauristring').split(',')[1]:''};
+   });
+   items.forEach((c,i)=>Object.assign(c,updates[i]));
+   return ()=>reopenPhase(id);
+ });
+}
+function makeStudyPDF(c,answer){
+   const id=c.id;
    const t=by(c.t),i=t.phases.findIndex((p,k)=>lessons(t,k).includes(c));
    const number=lessons(t,i).indexOf(c)+1;
    const label='Phase '+padded(i+1)+' - Lesson '+padded(number);
    const {jsPDF}=window.jspdf;
-   const doc=new jsPDF({unit:'pt',format:'a4'});
+   const doc=new jsPDF({unit:'pt',format:'a4',compress:true});
    const clean=s=>s.replace(/→/g,'->').replace(/[–—]/g,'-').replace(/[’‘]/g,"'").replace(/[“”]/g,'"').replace(/[*\x60]/g,'');
    let y;
    function page(){
@@ -201,18 +212,26 @@ function lessonPDF(id){
    }
    doc.setProperties({title:clean(label+' - '+lessonTitle(c))});
    page();write(lessonTitle(c),22,true);
-   const summary=(c.summary||[]).filter(s=>s.trim());
+   const summary=answer?[]:(c.summary||[]).filter(s=>s.trim());
    if(summary.length){
      write('Key points',16,true);
      summary.forEach(s=>write('- '+s,13));
    }
-   for(const line of (c.body||'').split('\n')){
+   for(const line of (answer||c.body||'').split('\n')){
      if(!line.trim())continue;
-     const heading=/^#{1,4} /.test(line);
+     const heading=/^#{1,4} |^(Core idea|Worked example|Common misconception|Self-check)$/.test(line);
      write(line.replace(/^#{1,4} /,''),heading?16:13,heading);
    }
+   return doc;
+}
+function lessonPDF(id){
+ const c=by(id);
+ try{
+   const t=by(c.t),i=t.phases.findIndex((p,k)=>lessons(t,k).includes(c));
+   const label='Phase '+padded(i+1)+' - Lesson '+padded(lessons(t,i).indexOf(c)+1);
    const file=label+' - '+lessonTitle(c).replace(/[^\w -]/g,'').trim().slice(0,90)+'.pdf';
-   const url=URL.createObjectURL(doc.output('blob'));
+   const blob=c.studyFile?new Blob([Uint8Array.from(atob(c.studyFile),s=>s.charCodeAt(0))],{type:'application/pdf'}):makeStudyPDF(c,c.studyAnswer).output('blob');
+   const url=URL.createObjectURL(blob);
    show(lessonTitle(c),`<div class="lessonTools"><a href="${url}" download="${esc(file)}">Download PDF ↓</a>${btn('lesson','Reader',id)}${lessonChat(c)}</div><iframe title="Lesson PDF" style="width:100%;height:62dvh;border:0;margin-top:12px" src="${url}"></iframe>`);
    modal.addEventListener('close',()=>URL.revokeObjectURL(url),{once:true});
  }catch{toast('Could not create the PDF. Check your connection and retry.')}
@@ -263,7 +282,7 @@ function lessonReader(id){
  <small>Lesson ${j+1} of ${items.length}</small>
  ${lessonTools(c)}
  ${c.summary?'<details><summary>TL;DR</summary><ul>'+c.summary.map(x=>'<li>'+inline(x)+'</li>').join('')+'</ul></details>':''}
- <div class="lessonBody">${markdown(c.body||'')}</div>
+ ${c.studyAnswer?`<div class="lessonBody">${markdown(c.studyAnswer.replace(/^(Core idea|Worked example|Common misconception|Self-check)$/gm,'## $1'))}</div><details><summary>Original notes</summary>${markdown(c.body||'')}</details>`:`<div class="lessonBody">${markdown(c.body||'')}</div>`}
  ${btn('studied',c.studied?'Studied · Undo':'Mark as studied',id)}
  <div class="line">${j?btn('lesson','← Previous',items[j-1].id):''}${j+1<items.length?btn('lesson','Next lesson →',items[j+1].id):btn('close','Finish reading')}</div></div>`);
 }
@@ -292,7 +311,7 @@ function phasePage(id,q){
     <nav><h2>Lessons · ${shown.length}</h2>${btn('addLesson','＋ Add lesson',p.id,'primary')}</nav>
     ${q&&!shown.length?'<p>No matching lessons.</p>':lessonList(shown)}
     <div class="row">
-    ${items.length?btn('linkLessons','Edit lesson chats',p.id):''}
+    ${items.length?btn('editAnswers','Edit lesson answers',p.id)+btn('linkLessons','Edit lesson chats',p.id):''}
     ${btn('assess','Assessment · '+assessmentLabel(p),p.id)}
     </div></article>
     <article class="card phasePanel"><h2>Phase overview</h2>
@@ -674,7 +693,7 @@ const actions={
  subject,question,read,connect,
  drive:()=>edit('source',null,true),
  openPhase:reopenPhase,phase:phaseForm,video:videoForm,outline,
- linkLessons,lessonPDF,attachChat,
+ linkLessons,lessonPDF,attachChat,editAnswers,
  assess,studied:id=>{
    const c=by(id);
    c.studied=!c.studied;
