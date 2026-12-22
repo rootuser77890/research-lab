@@ -191,7 +191,7 @@ function makeStudyPDF(c,answer){
    const label='Phase '+padded(i+1)+' - Lesson '+padded(number);
    const {jsPDF}=window.jspdf;
    const doc=new jsPDF({unit:'pt',format:'a4',compress:true});
-   const clean=s=>s.replace(/→/g,'->').replace(/[–—]/g,'-').replace(/[’‘]/g,"'").replace(/[“”]/g,'"').replace(/[*\x60]/g,'');
+   const clean=s=>s.replace(/→/g,'->').replace(/[–—]/g,'-').replace(/[’‘]/g,"'").replace(/[“”]/g,'"');
    let y;
    function page(){
      doc.setFillColor('#14574e').rect(0,0,596,8,'F');
@@ -217,23 +217,33 @@ function makeStudyPDF(c,answer){
      write('Key points',16,true);
      summary.forEach(s=>write('- '+s,13));
    }
-   for(const line of (answer||c.body||'').split('\n')){
-     if(!line.trim())continue;
-     const heading=/^#{1,4} |^(Core idea|Worked example|Common misconception|Self-check)$/.test(line);
-     write(line.replace(/^#{1,4} /,''),heading?16:13,heading);
+
+   function diagram(block){
+     const rows=block.replace(/^\n|\n$/g,'').replace(/\t/g,'    ').split('\n');
+     const size=Math.min(11,470/(.6*Math.max(...rows.map(r=>r.length))),640/(1.22*rows.length));
+     const height=rows.length*size*1.22+20;
+     if(y+height>770){doc.addPage();page()}
+     doc.setFillColor('#edf5f2').roundedRect(48,y-8,498,height,6,6,'F');
+     doc.setFont('courier','normal').setFontSize(size).setTextColor('#143d38');
+     rows.forEach((row,n)=>doc.text(clean(row),60,y+size+2+n*size*1.22));
+     y+=height+16;
+   }
+   for(const [index,part] of (answer||c.body||'').split('```').entries()){
+     if(index%2){diagram(part);continue}
+     for(const line of part.split('\n')){
+       if(!line.trim())continue;
+       const heading=/^#{1,4} |^(Core idea|Worked example|Common misconception|Self-check)$/.test(line);
+       write(line.replace(/^#{1,4} /,''),heading?15:12,heading);
+     }
    }
    return doc;
 }
 function lessonPDF(id){
  const c=by(id);
  try{
-   const t=by(c.t),i=t.phases.findIndex((p,k)=>lessons(t,k).includes(c));
-   const label='Phase '+padded(i+1)+' - Lesson '+padded(lessons(t,i).indexOf(c)+1);
-   const file=label+' - '+lessonTitle(c).replace(/[^\w -]/g,'').trim().slice(0,90)+'.pdf';
    const blob=c.studyFile?new Blob([Uint8Array.from(atob(c.studyFile),s=>s.charCodeAt(0))],{type:'application/pdf'}):makeStudyPDF(c,c.studyAnswer).output('blob');
-   const url=URL.createObjectURL(blob);
-   show(lessonTitle(c),`<div class="lessonTools"><a href="${url}" download="${esc(file)}">Download PDF ↓</a>${btn('lesson','Reader',id)}${lessonChat(c)}</div><iframe title="Lesson PDF" style="width:100%;height:62dvh;border:0;margin-top:12px" src="${url}"></iframe>`);
-   modal.addEventListener('close',()=>URL.revokeObjectURL(url),{once:true});
+   history.replaceState({returnLesson:id},'');
+   location.assign(URL.createObjectURL(blob));
  }catch{toast('Could not create the PDF. Check your connection and retry.')}
 }
 function assessmentLabel(p){
@@ -282,7 +292,7 @@ function lessonReader(id){
  <small>Lesson ${j+1} of ${items.length}</small>
  ${lessonTools(c)}
  ${c.summary?'<details><summary>TL;DR</summary><ul>'+c.summary.map(x=>'<li>'+inline(x)+'</li>').join('')+'</ul></details>':''}
- ${c.studyAnswer?`<div class="lessonBody">${markdown(c.studyAnswer.replace(/^(Core idea|Worked example|Common misconception|Self-check)$/gm,'## $1'))}</div><details><summary>Original notes</summary>${markdown(c.body||'')}</details>`:`<div class="lessonBody">${markdown(c.body||'')}</div>`}
+ <div class="lessonBody">${(c.studyAnswer||c.body||"").split("```").map((part,i)=>i%2?"<pre style=\"overflow:auto;padding:14px;background:#edf5f2;color:#143d38;border-radius:10px;font:14px/1.3 monospace;white-space:pre\">"+esc(part)+"</pre>":markdown(part)).join("")}</div>
  ${btn('studied',c.studied?'Studied · Undo':'Mark as studied',id)}
  <div class="line">${j?btn('lesson','← Previous',items[j-1].id):''}${j+1<items.length?btn('lesson','Next lesson →',items[j+1].id):btn('close','Finish reading')}</div></div>`);
 }
