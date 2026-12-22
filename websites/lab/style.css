@@ -207,8 +207,8 @@ main{min-height:100vh;background:radial-gradient(ellipse at top right,#69b6aa21,
 }
 #page>.heading::before,.phasePage>h1::before{
  content:"";position:absolute;inset:0 0 0 auto;width:58%;z-index:-1;
- background:url("observatory.svg") right bottom/cover no-repeat;
- mask-image:linear-gradient(to right,transparent,#000 43%)
+ background:url("observatory.svg") right bottom/auto 100% no-repeat;
+ mask-image:linear-gradient(to left,#000 min(52%,265px),transparent min(100%,480px))
 }
 #page>.heading>.row{flex-wrap:wrap}
 #page>.heading>div{max-width:100%}
