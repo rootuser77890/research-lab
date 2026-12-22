@@ -176,7 +176,7 @@ function importLessons(id){
  const {t,i,p}=phaseInfo(id);
  form('Import lessons',area('JSON array of lessons with title, answer and optional chat URL','lessons','',true),v=>{
    const list=JSON.parse(v.lessons);
-   if(lessons(t,i).length)throw Error('Choose an empty phase.');
+   if(lessons(t,i).length)throw Error('This phase already contains lessons. Choose an empty phase to import.');
    if(!Array.isArray(list)||!list.length||list.length>99)throw Error('Provide 1 to 99 lessons.');
    const names=new Set();
    const cards=list.map((item,k)=>{
