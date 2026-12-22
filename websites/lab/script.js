@@ -88,7 +88,7 @@ function artwork(i){
  }
  return `<svg viewBox="0 0 340 145" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="340" height="145" fill="${bg}"/><circle cx="${i%3===0?117:178}" cy="${i%3===0?47:72}" r="${i%3===0?26:39}" fill="${sun}"/>${paths}</svg>`;
 }
-const matches=(x,q)=>[x.name,x.body,x.take,x.url,x.file,x.channel,x.summary?.join(' '),x.tags?.join(' '),x.phases?.map(p=>p.name+' '+p.body).join(' ')].join(' ').toLowerCase().includes(q);
+const matches=(x,q)=>[x.name,x.body,x.studyAnswer,x.take,x.url,x.file,x.channel,x.summary?.join(' '),x.tags?.join(' '),x.phases?.map(p=>p.name+' '+p.body).join(' ')].join(' ').toLowerCase().includes(q);
 function chatURL(raw){
  const u=http(raw);
  if(!u||u.origin!=='https://chatgpt.com'||!/^\/(?:g\/[\w-]+\/)?c\/[\w-]+\/?$/.test(u.pathname))return '';
