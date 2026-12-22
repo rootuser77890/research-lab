@@ -106,7 +106,40 @@ function phaseInfo(id){
  return {t,i,p:t.phases[i],items:lessons(t,i)};
 }
 function lessonList(items){
- return items.length?`<div class="lessonLinks">${items.map((c,j)=>btn('lesson',`<span>${padded(j+1)}</span>${esc(lessonTitle(c))}`,c.id)).join('')}</div>`:'<p class="hint">Only the phase overview is available so far.</p>';
+ return items.length?`<div class="lessonLinks">${items.map((c,j)=>btn('lesson',`<span>${padded(j+1)}</span>${esc(lessonTitle(c))}${c.studied?' · Studied':''}`,c.id)).join('')}</div>`:'<p class="hint">Only the phase overview is available so far.</p>';
+}
+function assessmentLabel(p){
+ return Number.isFinite(p.score)?p.score+'%':p.assessing?'In progress':'No score yet';
+}
+function studyProgress(t){
+ const groups=t.phases.map((p,i)=>lessons(t,i));
+ const items=groups.flat(),done=items.filter(c=>c.studied).length;
+ const scores=t.phases.filter(p=>Number.isFinite(p.score));
+ const index=groups.findIndex(group=>group.some(c=>!c.studied));
+ const i=index<0?Math.max(0,groups.findLastIndex(group=>group.length)):index;
+ const p=t.phases[i];
+ return `<div class="studyProgress">
+ <div><strong>Lessons studied</strong><span>${done} / ${items.length}</span></div>
+ <progress aria-label="Saved lessons studied" value="${done}" max="${items.length||1}"></progress>
+ <div><span>Phases assessed</span><strong>${scores.length} / ${t.phases.length}</strong></div>
+ <div><span>Phase ${padded(i+1)} assessment</span>${btn('assess',assessmentLabel(p)+' '+icon('right'),p.id)}</div>
+ </div>`;
+}
+function assess(id){
+ const {p,i}=phaseInfo(id);
+ const f=form('Phase '+padded(i+1)+' assessment',`<strong>${esc(p.name)}</strong>
+ <label>Status<select name="state"><option value="none">No score yet</option><option value="started">In progress</option><option value="scored">Scored</option></select></label>
+ <label>Score (%)<input type="number" min="0" max="100" step="any" name="score" value="${esc(p.score??'')}"></label>
+ <div class="hint">Enter your result from the phase Q&A. Selecting an unscored status clears the recorded score.</div>`,v=>{
+   if(v.state==='scored'&&(!v.score||!Number.isFinite(+v.score)||+v.score<0||+v.score>100))throw Error('Enter a score from 0 to 100.');
+   p.score=v.state==='scored'?+v.score:null;
+   p.assessing=v.state==='started';
+   if(view==='topic')return ()=>reopenPhase(id);
+ });
+ const {state,score}=f.elements;
+ state.value=Number.isFinite(p.score)?'scored':p.assessing?'started':'none';
+ state.onchange=()=>{score.disabled=state.value!=='scored';score.required=!score.disabled};
+ state.onchange();
 }
 function phaseReader(id){
  const {p,i,items}=phaseInfo(id);
@@ -121,6 +154,7 @@ function lessonReader(id){
  <small>Lesson ${j+1} of ${items.length}</small>
  ${c.summary?'<details><summary>TL;DR</summary><ul>'+c.summary.map(x=>'<li>'+inline(x)+'</li>').join('')+'</ul></details>':''}
  <div class="lessonBody">${markdown(c.body||'')}</div>
+ ${btn('studied',c.studied?'Studied · Undo':'Mark as studied',id)}
  <div class="line">${j?btn('lesson','← Previous',items[j-1].id):''}${j+1<items.length?btn('lesson','Next lesson →',items[j+1].id):btn('close','Finish reading')}</div></div>`);
 }
 function study(t){
@@ -131,6 +165,7 @@ function study(t){
    const items=lessons(t,i);
    return `<article class="card phaseCard"><details data-phase="${p.id}"><summary><small>Phase ${padded(i+1)} · ${items.length?items.length+' lesson'+(items.length===1?'':'s'):'Overview'}</small><strong>${esc(p.name)}</strong></summary>
     ${lessonList(items)}
+    ${btn('assess','Assessment · '+assessmentLabel(p),p.id)}
     <p>${esc(p.body)}</p>
     ${jump&&!p.link?`<div class="hint">If the chat opens elsewhere, use Find for “${esc(p.anchor||p.name)}”.</div>`:''}
     ${videos.map(c=>`<div class="lesson">${external(c.url,c.name)}<div class="hint">${esc(c.channel)}</div>${esc(c.take)}<p>${esc(c.body)}</p>${btn('video', 'Edit video',c.id)}</div>`).join('')}
@@ -214,7 +249,7 @@ function topicCard(t){
  return `<article class="card"><button class="art" data-do="topic" data-id="${t.id}" aria-label="Open ${esc(t.name)}">${artwork(s.color)}</button><div class="pad">
  <div class="meta">${dot(s)}${esc(s.name)}${t.sample?' · Example':''}</div>
  <h2>${btn('topic',esc(t.name),t.id,'plain')}</h2>
- <div class="wrap">${tags(tagsFor(t))}</div>
+ ${t.phases?.length?studyProgress(t):'<div class="wrap">'+tags(tagsFor(t))+'</div>'}
  <div class="line">${cards.length-n} source${cards.length-n===1?'':'s'} · ${n} note${n===1?'':'s'}${btn('topic',(t.phases?.length?'View phases ':'Open ')+icon('right'),t.id)}</div></div></article>`;
 }
 function driveLink(value){
@@ -503,6 +538,14 @@ const actions={
  subject,question,read,connect,
  drive:()=>edit('source',null,true),
  phase:phaseForm,video:videoForm,outline,
+ assess,studied:id=>{
+   const c=by(id);
+   c.studied=!c.studied;
+   save();
+   $('#inside [data-do="studied"]').textContent=c.studied?'Studied · Undo':'Mark as studied';
+   const row=all('details[data-phase]').find(el=>el.querySelector('[data-do="lesson"][data-id="'+id+'"]'));
+   if(row)row.querySelector('.lessonLinks').outerHTML=lessonList(phaseInfo(row.dataset.phase).items);
+ },
  lesson:lessonReader,phaseReader,addLesson:id=>edit('note',null,false,id),
  new:kind=>edit(kind),edit:id=>by(id).phase?videoForm(id):edit(by(id).kind,id),
  grid:()=>{canvas=false;selected='';render()},canvas:()=>{canvas=true;render()},
