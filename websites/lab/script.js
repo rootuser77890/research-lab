@@ -143,10 +143,10 @@ document.addEventListener('click',e=>{
  if(a&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey)history.replaceState({returnLesson:a.dataset.return},'');
 });
 window.addEventListener('pageshow',e=>{if(e.persisted&&history.state?.returnLesson)history.replaceState(null,'')});
-async function lessonPDF(id){
+function lessonPDF(id){
  const c=by(id);
  try{
-   const {jsPDF}=await import('https://cdn.jsdelivr.net/npm/jspdf@4.2.1/+esm');
+   const {jsPDF}=window.jspdf;
    const doc=new jsPDF({unit:'pt',format:'a4'});
    const clean=s=>s.replace(/→/g,'->').replace(/[–—]/g,'-').replace(/[’‘]/g,"'").replace(/[“”]/g,'"').replace(/[*\x60]/g,'');
    let y;
@@ -173,7 +173,10 @@ async function lessonPDF(id){
      const heading=/^#{1,4} /.test(line);
      write(line.replace(/^#{1,4} /,''),heading?16:13,heading);
    }
-   doc.save(c.name.replace(/[^\w -]/g,'').trim().slice(0,90)+'.pdf');
+   const file=c.name.replace(/[^\w -]/g,'').trim().slice(0,90)+'.pdf';
+   const url=URL.createObjectURL(doc.output('blob'));
+   show(lessonTitle(c),`<div class="line"><a href="${url}" download="${esc(file)}">Download PDF ↓</a>${btn('lesson','Website reader',id)}</div><iframe title="Lesson PDF" style="width:100%;height:62dvh;border:0;margin-top:12px" src="${url}"></iframe>`);
+   modal.addEventListener('close',()=>URL.revokeObjectURL(url),{once:true});
  }catch{toast('Could not create the PDF. Check your connection and retry.')}
 }
 function assessmentLabel(p){

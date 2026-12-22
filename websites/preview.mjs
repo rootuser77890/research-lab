@@ -4,6 +4,7 @@ import fs from 'node:fs';
 const files = new Map([['/index.html','text/html'], ['/style.css','text/css'], ['/script.js','text/javascript']]);
 const clients = new Set();
 files.set('/cloud.js','text/javascript');
+files.set('/jspdf.umd.min.js','text/javascript');
 fs.watch(new URL('./lab/',import.meta.url), () => {
   for (const client of clients) client.write('data: reload\n\n');
 });
