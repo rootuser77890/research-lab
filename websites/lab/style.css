@@ -18,7 +18,6 @@ nav button span{margin-left:auto;color:#b1cec0;font-size:13px}
 .sidehead{display:flex;align-items:center;justify-content:space-between;margin:26px 10px 11px;color:#9ebeb2}
 .sidehead button{font-size:20px;padding:0 4px;line-height:1}
 .dot{width:10px;height:10px;border-radius:50%;display:inline-block;background:var(--color);flex:none}
-#tags{display:flex;flex-wrap:wrap;gap:6px;padding:0 10px 32px}
 .tag{color:#40605c;background:#eef3f0;padding:4px 9px;border-radius:6px;font-size:13px;font-weight:500;overflow-wrap:anywhere}
 aside .tag{background:#ffffff0e;color:#c7e1d6}
 .tag.active,.tag:hover{background:#bee6d4;color:#123835}

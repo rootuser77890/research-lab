@@ -435,7 +435,6 @@ function render(){
  const nav={library:'Library',source:'Sources',note:'Notes',overlap:'Shared tags'};
  $('#menu').innerHTML=Object.entries(nav).map(([v,name])=>btn('go',icon(v)+name,v,view===v?'active':'')).join('');
  $('#subjects').innerHTML=db.subjects.map(s=>btn('subjectView',dot(s)+esc(s.name)+`<span>${db.topics.filter(t=>t.s===s.id).length}</span>`,s.id,s===sub?'active':'')).join('');
- $('#tags').innerHTML=tags(tagsAll())||'Add tags to a topic';
  const phase=topic?.phases?.find(p=>p.id===currentPhase);
  document.title=(phase?.name||topic?.name||'Library')+' · Research Lab';
  if(phase){$('#page').innerHTML=phasePage(phase.id,q);return}
