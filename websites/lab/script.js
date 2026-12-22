@@ -122,15 +122,28 @@ function phaseInfo(id){
  const i=t.phases.findIndex(p=>p.id===id);
  return {t,i,p:t.phases[i],items:lessons(t,i)};
 }
-function lessonTools(c){
+function lessonChat(c){
  const url=chatURL(c.chat);
- return `<div class="lessonTools">${url?`<a href="${esc(url)}" data-return="${c.id}" rel="noreferrer">ChatGPT ↗</a>`:''}${btn('lessonPDF','PDF ↓',c.id)}</div>`;
+ return url?`<a href="${esc(url)}" target="_self" data-return="${c.id}" rel="noreferrer">Ask in ChatGPT</a>`:btn('attachChat','Link lesson chat',c.id);
+}
+function lessonTools(c,reader=false){
+ return `<div class="lessonTools">${reader?btn('lesson','Reader',c.id):''}${btn('lessonPDF','Study PDF',c.id)}${lessonChat(c)}</div>`;
+}
+function attachChat(id){
+ const c=by(id),t=by(c.t);
+ const phase=t.phases.find((p,i)=>lessons(t,i).includes(c));
+ form(lessonTitle(c),field('ChatGPT conversation URL','chat','',true,'url'),v=>{
+   const url=chatURL(v.chat);
+   if(!url)throw Error('Use the private ChatGPT conversation link for this lesson.');
+   c.chat=url;
+   return ()=>reopenPhase(phase.id);
+ });
 }
 function lessonList(items){
  return items.length?`<div class="lessonLinks">${items.map((c,j)=>{
  const title=`<span>${padded(j+1)}</span>${esc(lessonTitle(c))}${c.studied?' · Studied':''}`;
  const url=chatURL(c.chat);
- return `<div class="lessonItem">${url?`<a class="lessonName" data-return="${c.id}" href="${esc(url)}" rel="noreferrer">${title}</a>`:btn('lesson',title,c.id)}<div class="lessonTools">${url?btn('lesson','Reader',c.id):''}${btn('lessonPDF','PDF ↓',c.id)}</div></div>`;
+ return `<div class="lessonItem">${url?`<a class="lessonName" data-return="${c.id}" href="${esc(url)}" target="_self" rel="noreferrer">${title}</a>`:btn('lesson',title,c.id)}${lessonTools(c,true)}</div>`;
  }).join('')}</div>`+(items.some(c=>chatURL(c.chat))?'<p class="hint">Lesson titles open ChatGPT in this tab. Use Back to return here.</p>':''):'<p class="hint">Only the phase overview is available so far.</p>';
 }
 function linkLessons(id){
@@ -162,6 +175,9 @@ window.addEventListener('pageshow',e=>{if(e.persisted&&history.state?.returnLess
 function lessonPDF(id){
  const c=by(id);
  try{
+   const t=by(c.t),i=t.phases.findIndex((p,k)=>lessons(t,k).includes(c));
+   const number=lessons(t,i).indexOf(c)+1;
+   const label='Phase '+padded(i+1)+' - Lesson '+padded(number);
    const {jsPDF}=window.jspdf;
    const doc=new jsPDF({unit:'pt',format:'a4'});
    const clean=s=>s.replace(/→/g,'->').replace(/[–—]/g,'-').replace(/[’‘]/g,"'").replace(/[“”]/g,'"').replace(/[*\x60]/g,'');
@@ -169,7 +185,7 @@ function lessonPDF(id){
    function page(){
      doc.setFillColor('#14574e').rect(0,0,596,8,'F');
      doc.setFont('helvetica','bold').setFontSize(11).setTextColor('#14574e');
-     doc.text('RESEARCH LAB     /     STUDY NOTES',48,48);
+     doc.text('RESEARCH LAB     /     '+label.toUpperCase(),48,48);
      doc.text(String(doc.getNumberOfPages()),545,805,{align:'right'});
      y=90;
    }
@@ -183,15 +199,21 @@ function lessonPDF(id){
      }
      y+=9;
    }
-   page();write(c.name,22,true);
-   for(const line of [...(c.summary||[]),...c.body.split('\n')]){
+   doc.setProperties({title:clean(label+' - '+lessonTitle(c))});
+   page();write(lessonTitle(c),22,true);
+   const summary=(c.summary||[]).filter(s=>s.trim());
+   if(summary.length){
+     write('Key points',16,true);
+     summary.forEach(s=>write('- '+s,13));
+   }
+   for(const line of (c.body||'').split('\n')){
      if(!line.trim())continue;
      const heading=/^#{1,4} /.test(line);
      write(line.replace(/^#{1,4} /,''),heading?16:13,heading);
    }
-   const file=c.name.replace(/[^\w -]/g,'').trim().slice(0,90)+'.pdf';
+   const file=label+' - '+lessonTitle(c).replace(/[^\w -]/g,'').trim().slice(0,90)+'.pdf';
    const url=URL.createObjectURL(doc.output('blob'));
-   show(lessonTitle(c),`<div class="line"><a href="${url}" download="${esc(file)}">Download PDF ↓</a>${btn('lesson','Website reader',id)}</div><iframe title="Lesson PDF" style="width:100%;height:62dvh;border:0;margin-top:12px" src="${url}"></iframe>`);
+   show(lessonTitle(c),`<div class="lessonTools"><a href="${url}" download="${esc(file)}">Download PDF ↓</a>${btn('lesson','Reader',id)}${lessonChat(c)}</div><iframe title="Lesson PDF" style="width:100%;height:62dvh;border:0;margin-top:12px" src="${url}"></iframe>`);
    modal.addEventListener('close',()=>URL.revokeObjectURL(url),{once:true});
  }catch{toast('Could not create the PDF. Check your connection and retry.')}
 }
@@ -652,7 +674,7 @@ const actions={
  subject,question,read,connect,
  drive:()=>edit('source',null,true),
  openPhase:reopenPhase,phase:phaseForm,video:videoForm,outline,
- linkLessons,lessonPDF,
+ linkLessons,lessonPDF,attachChat,
  assess,studied:id=>{
    const c=by(id);
    c.studied=!c.studied;
