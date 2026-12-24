@@ -141,7 +141,7 @@ function attachChat(id){
 }
 function lessonList(items){
  return items.length?`<div class="lessonLinks">${items.map((c,j)=>{
- const title=`<span>${padded(j+1)}</span>${esc(lessonTitle(c))}${c.studied?' · Studied':''}`;
+ const title=`<span class="lessonNumber">${padded(j+1)}</span><b>${esc(lessonTitle(c))}${c.studied?' <em>✓ Studied</em>':''}</b>`;
  const url=chatURL(c.chat);
  return `<div class="lessonItem">${url?`<a class="lessonName" data-return="${c.id}" href="${esc(url)}" target="_self" rel="noreferrer">${title}</a>`:btn('lesson',title,c.id)}${lessonTools(c,true)}</div>`;
  }).join('')}</div>`+(items.some(c=>chatURL(c.chat))?'<p class="hint">Lesson titles open ChatGPT in this tab. Use Back to return here.</p>':''):'<p class="hint">Only the phase overview is available so far.</p>';
@@ -314,14 +314,32 @@ function lessonReader(id){
  ${btn('studied',c.studied?'Studied · Undo':'Mark as studied',id)}
  <div class="line">${j?btn('lesson','← Previous',items[j-1].id):''}${j+1<items.length?btn('lesson','Next lesson →',items[j+1].id):btn('close','Finish reading')}</div></div>`);
 }
+function phaseSymbol(name){
+ const choices=[
+  [/network|agent/i,'M9 5h6M5 9v6m14-6v6M9 19h6 M2 2h7v7H2zM15 2h7v7h-7zM2 15h7v7H2zM15 15h7v7h-7z'],
+  [/linux|scripting|programming/i,'M2 4h20v16H2zM6 9l3 3-3 3m6 0h5'],
+  [/crypto/i,'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 5v2'],
+  [/cloud/i,'M6 19a5 5 0 0 1 0-10 7 7 0 0 1 13 2 4 4 0 0 1 0 8Z'],
+  [/security|defense/i,'M12 2l9 4v5q0 7-9 11Q3 18 3 11V6zM8 12l3 3 5-6'],
+  [/web/i,'M2 4h20v16H2zM2 9h20M6 6.5h1M9 6.5h1M7 13h10M7 16h6'],
+  [/math|machine/i,'M3 3v18h18M6 15l5-6 4 3 6-8'],
+  [/learning|language/i,'M12 2l10 5-10 5L2 7zM2 12l10 5 10-5M2 17l10 5 10-5'],
+  [/computer/i,'M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3']
+ ];
+ const path=choices.find(([pattern])=>pattern.test(name))?.[1]||'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14';
+ return `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${path}"/></svg>`;
+}
 function study(t){
  const phases=t.phases||[];
  const rows=phases.map((p,i)=>{
    const items=lessons(t,i);
+   const done=items.filter(c=>c.studied).length;
    return `<article class="card phaseCard"><a class="phaseEntry" href="#phase/${p.id}">
-    <small>Phase ${padded(i+1)} · ${items.length?items.length+' lesson'+(items.length===1?'':'s'):'Overview'}</small>
-    <strong>${esc(p.name)}</strong><span>${items.length?'View lessons':'Open phase'} →</span></a>
-    <div class="phaseActions">${btn('assess','Assessment · '+assessmentLabel(p),p.id)}</div></article>`;
+    <small>${phaseSymbol(p.name)} Phase ${padded(i+1)}</small>
+    <strong>${esc(p.name)}</strong>
+    ${items.length?`<div class="phaseMeter">${done} of ${items.length} ${items.length===1?'lesson':'lessons'} studied<progress aria-label="Lessons studied" value="${done}" max="${items.length}"></progress></div>`:'<div class="phaseMeter">Overview</div>'}
+    <span>${items.length?'View lessons':'Open phase'} ${icon('right')}</span></a>
+    <div class="phaseActions">${btn('assess','Assessment <b>'+assessmentLabel(p)+'</b>',p.id)}</div></article>`;
  }).join('');
  return `<section class="study"><h2>Study phases</h2><div class="phaseList">${rows}</div>${btn('phase','＋ Add phase',t.id)}${btn('outline','Import outline',t.id)}</section>`;
 }
