@@ -36,7 +36,8 @@ let db=JSON.parse(localStorage.getItem('research-v1')||'null')||example();
 const by=id=>[...db.subjects,...db.topics,...db.cards].find(x=>x.id===id);
 let persist=data=>localStorage.setItem('research-v1',JSON.stringify(data));
 const save=()=>persist(db);
-const ofTopic=id=>db.cards.filter(c=>c.t===id);
+const libraryCards=()=>db.cards.filter(c=>!c.phase);
+const ofTopic=id=>db.cards.filter(c=>!c.phase&&c.t===id);
 const tagsFor=t=>unique([...t.tags,...ofTopic(t.id).flatMap(c=>c.tags)]);
 const tagsAll=()=>unique(db.topics.flatMap(tagsFor)).sort();
 const shared=tag=>unique(db.topics.filter(t=>tagsFor(t).includes(tag)).map(t=>t.s)).length>1;
@@ -345,7 +346,7 @@ function study(t){
 }
 function phasePage(id,q){
  const {t,i,p,items}=phaseInfo(id);
- const videos=ofTopic(t.id).filter(c=>c.phase===id);
+ const videos=db.cards.filter(c=>c.t===t.id&&c.phase===id);
  const jump=jumpURL(t,p);
  const shown=q?items.filter(c=>matches(c,q)):items;
  const step=(index,label)=>t.phases[index]?btn('openPhase',label,t.phases[index].id):'';
@@ -364,8 +365,10 @@ function phasePage(id,q){
     <p>${esc(p.body)}</p>
     <div class="row">${btn('phaseReader','Website reader',p.id)}${jump?external(jump,'Open in ChatGPT'):''}${btn('phase','Edit phase',p.id)}</div>
     ${jump&&!p.link?`<div class="hint">If the chat opens elsewhere, use Find for “${esc(p.anchor||p.name)}”.</div>`:''}
+    </article>
+    <article class="card phasePanel"><nav><h2>YouTube videos · ${videos.length}</h2>${btn('video','＋ YouTube',p.id,'primary')}</nav>
     ${videos.map(c=>`<div class="lesson">${external(c.url,c.name)}<div class="hint">${esc(c.channel)}</div>${esc(c.take)}<p>${esc(c.body)}</p>${btn('video', 'Edit video',c.id)}</div>`).join('')}
-    <div class="row">${btn('video','＋ YouTube',p.id)}</div></article></section>`;
+    </article></section>`;
 }
 function outline(id){
  const t=by(id);
@@ -404,7 +407,7 @@ function reopenPhase(id){
 function videoForm(id){
  const c=by(id),phase=c?.phase||id;
  const t=db.topics.find(x=>x.phases?.some(p=>p.id===phase));
- const f=form(c?'Edit video':'Add YouTube video',field('YouTube URL','url',c?.url,true,'url')+
+ const f=form((c?'Edit video':'Add YouTube video')+' · '+t.phases.find(p=>p.id===phase).name,field('YouTube URL','url',c?.url,true,'url')+
  '<div class="hint" id="videoHint">Paste a video link to look up its title and channel, or enter them below.</div>'+
  field('Video title','name',c?.name,true)+field('Channel','channel',c?.channel)+field('One-Sentence Takeaway','take',c?.take,true)+area('Notes and timestamps','body',c?.body),v=>{
    if(!videoID(v.url))throw Error('Paste a YouTube video, Shorts or youtu.be link.');
@@ -475,7 +478,7 @@ function render(){
  document.title=(phase?.name||topic?.name||'Library')+' · Research Lab';
  if(phase){$('#page').innerHTML=phasePage(phase.id,q);return}
  let topics=db.topics.filter(t=>(!sub||sub.id===t.s)&&(!topic||topic===t)&&(!filter||tagsFor(t).includes(filter))&&(view!=='overlap'||tagsFor(t).some(shared)));
- let cards=db.cards.filter(c=>topics.some(t=>t.id===c.t)&&(view!=='source'&&view!=='note'||c.kind===view)&&(!filter||c.tags.includes(filter)||by(c.t).tags.includes(filter))&&(!q||matches(c,q)||matches(by(c.t),q)||matches(by(by(c.t).s),q)));
+ let cards=libraryCards().filter(c=>topics.some(t=>t.id===c.t)&&(view!=='source'&&view!=='note'||c.kind===view)&&(!filter||c.tags.includes(filter)||by(c.t).tags.includes(filter))&&(!q||matches(c,q)||matches(by(c.t),q)||matches(by(by(c.t).s),q)));
  topics=topics.filter(t=>!q||matches(t,q)||matches(by(t.s),q)||cards.some(c=>c.t===t.id));
  const isTopics=!topic&&!['source','note'].includes(view);
  let title=active?.name||({library:'Research library',source:'Source cards',note:'Atomic notes',overlap:'Shared tags'})[view];
@@ -570,7 +573,7 @@ async function metadata(url){
 function edit(kind,id,driveOnly=false,lessonPhase=''){
  if(!db.topics.length)return question();
  const c=by(id)||{},note=kind==='note';
- const sources=db.cards.filter(x=>x.kind==='source'),notes=db.cards.filter(x=>x.kind==='note'&&x!==c);
+ const sources=libraryCards().filter(x=>x.kind==='source'),notes=db.cards.filter(x=>x.kind==='note'&&x!==c);
  const topicId=c.t||(view==='topic'?scope:db.topics.find(t=>t.s===scope)?.id);
  const picker=`<label>Research topic<select name="t">${db.subjects.map(s=>`<optgroup label="${esc(s.name)}">${options(db.topics.filter(t=>t.s===s.id),topicId)}</optgroup>`).join('')}</select></label>`;
  const title=field('Title','name',c.name,true);
@@ -598,6 +601,11 @@ function edit(kind,id,driveOnly=false,lessonPhase=''){
  if(points.length)x.summary=points;
  }else{
  if((driveOnly||driveLink(v.url))&&!driveFile(v.url))throw Error('Use an HTTPS Google Drive file link from Share → Copy link, not a folder.');
+ if(videoID(v.url)&&by(v.t)?.phases?.length){
+   const phase=by(v.t).phases.find(p=>p.id===currentPhase);
+   if(!phase)throw Error('Open the relevant phase and use + YouTube to save this video there.');
+   x.phase=phase.id;
+ }
  if(v.url&&!http(v.url))throw Error('Use an HTTP or HTTPS link.');
  if(!v.url&&!v.body&&!v.pdf?.size&&!c.file)throw Error('Add a link, text or PDF.');
  if(!v.take)throw Error('Write a one-sentence takeaway first.');
@@ -608,7 +616,7 @@ function edit(kind,id,driveOnly=false,lessonPhase=''){
  }
  }
  if(id)Object.assign(c,{summary:undefined,sample:false},x);else db.cards.push(x);
- return ()=>{if(lessonPhase)return reopenPhase(lessonPhase);go('topic',x.t);read(x.id)};
+ return ()=>{if(x.phase)return reopenPhase(x.phase);if(lessonPhase)return reopenPhase(lessonPhase);go('topic',x.t);read(x.id)};
  });
  if(note){
  const insert=(select,type)=>{
@@ -650,14 +658,15 @@ function edit(kind,id,driveOnly=false,lessonPhase=''){
  }
 }
 function inline(text){
- return esc(text).replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>').replace(/\*([^*]+)\*/g,'<em>$1</em>').replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\[(note|source):([\w-]+)\]/g,(_,type,id)=>by(id)?.kind===type?btn('read',(type==='source'?'[↗ ':'↪ ')+esc(by(id).name)+(type==='source'?']':''),id):'[missing reference]');
+ return esc(text).replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>').replace(/\*([^*]+)\*/g,'<em>$1</em>').replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\[(note|source):([\w-]+)\]/g,(_,type,id)=>by(id)?.phase?btn('openPhase','View phase',by(id).phase):by(id)?.kind===type?btn('read',(type==='source'?'[↗ ':'↪ ')+esc(by(id).name)+(type==='source'?']':''),id):'[missing reference]');
 }
 function markdown(text){
  return text.split('\n').map(l=>l.startsWith('> ')?'<blockquote>'+inline(l.slice(2))+'</blockquote>':/^#{1,4} /.test(l)?'<h3>'+inline(l.replace(/^#+ /,''))+'</h3>':l.startsWith('- ')?'<li>'+inline(l.slice(2))+'</li>':l?'<p>'+inline(l)+'</p>':'<br>').join('');
 }
 function read(id){
  const c=by(id);
- const related=db.cards.filter(x=>x!==c&&(x.body?.includes(':'+id+']')||db.edges.some(e=>e.includes(x.id)&&e.includes(id))));
+ if(c.phase){modal.close();return reopenPhase(c.phase)}
+ const related=libraryCards().filter(x=>x!==c&&(x.body?.includes(':'+id+']')||db.edges.some(e=>e.includes(x.id)&&e.includes(id))));
  show(c.name,`<div class="reader">
  ${c.summary?'<details open><summary>TL;DR</summary><ul>'+c.summary.map(p=>'<li>'+inline(p)+'</li>').join('')+'</ul></details>':''}
  <div class="meta">${btn('topic',esc(by(c.t).name),c.t)}</div>
@@ -737,7 +746,7 @@ const actions={
  close:()=>modal.close(),go:v=>go(v),subjectView:id=>go('subject',id),topic:id=>go('topic',id),
  subject,question,read,connect,
  drive:()=>edit('source',null,true),
- openPhase:reopenPhase,phase:phaseForm,video:videoForm,outline,
+ openPhase:id=>{modal.close();reopenPhase(id)},phase:phaseForm,video:videoForm,outline,
  linkLessons,lessonPDF,attachChat,editAnswers,importLessons,
  assess,studied:id=>{
    const c=by(id);
@@ -750,7 +759,7 @@ const actions={
  new:kind=>edit(kind),edit:id=>by(id).phase?videoForm(id):edit(by(id).kind,id),
  grid:()=>{canvas=false;selected='';render()},canvas:()=>{canvas=true;render()},
  clear:()=>{filter='';$('#query').value='';render()},
- dive:()=>{const cards=db.cards.filter(c=>c.kind==='note'||c.url);if(cards.length)read(cards[Math.floor(Math.random()*cards.length)].id);else toast('Save a note or link first.')},
+ dive:()=>{const cards=libraryCards().filter(c=>c.kind==='note'||c.url);if(cards.length)read(cards[Math.floor(Math.random()*cards.length)].id);else toast('Save a note or link first.')},
  add:()=>show('Add to library',`<div class="choices">${btn('subject','＋ Subject')}${btn('question','＋ Research topic')}${btn('drive','＋ Google Drive file')}${btn('new','＋ Source · link, text or PDF','source')}${btn('new','＋ Atomic note','note')}</div>`),
  pdf:async id=>{const file=await pdfStore(id);if(file)download(file,by(id).file);else $('#inside').append('PDF unavailable in this browser.')},
  backup:()=>{download(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),'research-library.json');toast('Export includes Drive links. Store it privately. Local PDF files are separate.')},
