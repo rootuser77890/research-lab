@@ -199,10 +199,34 @@ code{background:#eee;padding:2px}
 .phasePanel h2{margin:0}
 
 /* Keep the illustrated skyline clear of page titles and actions. */
-main{min-height:100vh;background:radial-gradient(ellipse at top right,#69b6aa21,transparent 65%)}
+/* A fixed wash keeps long lesson lists and short library pages consistent. */
+main{
+ --mint:#62e1c385;--iris:#ac99ff80;--blue:#77caff80;--glow:#ffbd966b;
+ min-height:100vh;isolation:isolate
+}
+[data-theme="dark"] main{
+ --mint:#00bc9d42;--iris:#825cff52;--blue:#247eee45;--glow:#e46aa52e
+}
+main::before{
+ content:"";position:fixed;inset:-6%;pointer-events:none;z-index:-1;
+ background:
+  radial-gradient(ellipse 52% 55% at 24% 14%,var(--mint),transparent),
+  radial-gradient(ellipse 50% 62% at 95% 26%,var(--iris),transparent),
+  radial-gradient(ellipse 55% 60% at 68% 96%,var(--blue),transparent),
+  radial-gradient(ellipse 42% 48% at 15% 92%,var(--glow),transparent),
+  var(--paper)
+}
+aside{background:radial-gradient(ellipse 125% 50% at 0 0,#16756888,transparent),linear-gradient(165deg,#103c39,#112e39 64%,#252944)}
+@media(prefers-reduced-motion:no-preference){
+ main::before{animation:skyDrift 24s ease-in-out infinite alternate}
+}
+@keyframes skyDrift{
+ from{transform:translate(-3%,-2%)}
+ to{transform:translate(3%,2%) scale(1.05)}
+}
 #page>.heading,.phasePage>h1{
  --sky:#e5f2eb;position:relative;isolation:isolate;overflow:hidden;border-radius:20px;
- background:var(--sky);padding:26px 42% 26px 28px;min-height:218px;
+ background:linear-gradient(115deg,var(--mint),transparent 42%,var(--blue)),var(--sky);padding:26px 42% 26px 28px;min-height:218px;
  display:flex;flex-direction:column;justify-content:center;align-items:flex-start
 }
 #page>.heading::before,.phasePage>h1::before{
