@@ -1,0 +1,13 @@
+{
+ "name":"Research Lab",
+ "short_name":"Research Lab",
+ "start_url":"./",
+ "scope":"./",
+ "display":"standalone",
+ "theme_color":"#103d48",
+ "background_color":"#e7f5ef",
+ "icons":[
+  {"src":"lab192.png","sizes":"192x192","type":"image/png"},
+  {"src":"lab512.png","sizes":"512x512","type":"image/png"}
+ ]
+}

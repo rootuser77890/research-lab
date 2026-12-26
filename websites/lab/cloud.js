@@ -58,7 +58,7 @@ async function connectLibrary(){
  }
  const owner=session.user.id;
  const table=()=>client.from('research_libraries');
- let revision, pending, busy=false, conflict=false;
+ let baseline, revision, pending, busy=false, conflict=false;
  const retry=button('Retry sync',flush);
  retry.hidden=true;
  const signOut=button('Sign out',async()=>{
@@ -82,11 +82,28 @@ async function connectLibrary(){
          .eq('owner',owner).eq('revision',revision).select('revision').maybeSingle();
        if(error)throw error;
        if(!data){
+         const latest=await table().select('revision,library').eq('owner',owner).single();
+         if(latest.error)throw latest.error;
+         const merged=mergeReading(baseline,pending,latest.data.library);
+         if(merged&&!modal.open){
+           baseline=latest.data.library;
+           revision=latest.data.revision;
+           db=merged;
+           pending=structuredClone(db);
+           if(currentPhase&&!db.topics.some(t=>t.phases?.some(p=>p.id===currentPhase)))go('library');
+           else render();
+           continue;
+         }
+         if(merged&&modal.open){
+           status('Close the reader to sync changes from another device.');
+           modal.addEventListener('close',flush,{once:true});
+           return;
+         }
          conflict=true;
          status('Another device saved changes. Export this copy before reloading.');
          return;
        }
-       revision=data.revision;
+       baseline=library;revision=data.revision;
        if(pending===library)pending=null;
      }
      status('Cloud library · saved');
@@ -101,7 +118,7 @@ async function connectLibrary(){
  });
  window.addEventListener('online',flush);
  function activate(row){
-   revision=row.revision;
+   baseline=structuredClone(row.library);revision=row.revision;
    db=row.library;
    persist=value=>{pending=structuredClone(value);flush()};
    modal.close();
@@ -131,4 +148,30 @@ async function connectLibrary(){
    }else activate(data);
  });
  banner('No cloud library found for this account. Check your Google account before copying local examples.','Sign out',()=>signOut.click());
+}
+
+// Rebase only independent reading edits. Preserve concurrent changes to the same
+// field for manual resolution instead of guessing which copy should win.
+function mergeReading(base,local,remote){
+ const result=structuredClone(remote), allowed=['opened','stage','pinned','studied','journal','clips'];
+ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const stripped=library=>({...library,cards:library.cards.map(c=>{
+ const item={...c};for(const k of allowed)delete item[k];return item
+ })});
+ if(!same(stripped(base),stripped(local)))return null;
+ const dest=new Map(result.cards.map(c=>[c.id,c]));
+ for(const [i,c] of local.cards.entries()){
+ const before=base.cards[i],target=dest.get(c.id);
+ for(const key of allowed){
+ if(same(c[key],before[key]))continue;
+ if(!target||target.t!==c.t)return null;
+ if(key==='opened'){target.opened=Math.max(c.opened||0,target.opened||0);continue}
+ if(!same(target[key],before[key])&&!same(target[key],c[key])){
+ if(key==='stage'&&c[key]==='Learning')continue;
+ return null
+ }
+ target[key]=c[key]
+ }
+ }
+ return result
 }

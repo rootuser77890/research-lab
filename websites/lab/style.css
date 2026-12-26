@@ -288,3 +288,52 @@ aside{background:radial-gradient(ellipse 125% 50% at 0 0,#16756888,transparent),
  .phasePage .phasePanel{padding:12px}
  .phaseList{gap:14px}
 }
+
+/* Study desk */
+.launch h1{font-size:clamp(25px,3vw,39px);line-height:1.13;overflow-wrap:anywhere}
+.shelf{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0}
+.shelf button,.focus .tools button,.focus .wrap button{border:1px solid var(--line);background:var(--paper);color:var(--green);padding:8px 13px;border-radius:12px;text-decoration:none}
+.shelf button:hover,.focus button:hover{box-shadow:0 2px 8px #183e3720;filter:brightness(.95)}
+.entry{display:grid;justify-items:start;padding:14px 0;border-bottom:1px solid var(--line)}
+.entry button{text-align:left;padding-left:0}
+.entry p{white-space:pre-wrap}
+body:has(dialog[open] .focus){overflow:hidden}
+dialog:has(.focus){width:100%;height:100dvh;max-height:100dvh;max-width:none;border-radius:0;background:var(--paper);overscroll-behavior:contain}
+#inside:has(.focus){max-width:800px;margin:auto;padding:32px 26px 90px}
+#inside:has(.focus.wide){max-width:1090px}
+.focus .lessonBody{font:var(--reading)/1.75 Georgia,serif;margin:12px 0}
+.focus .lessonBody p{font-size:inherit}
+.focus h3{font:650 1.16em/1.35 "Segoe UI",sans-serif;color:var(--green);margin:1.6em 0 .7em}
+.focus section{margin-bottom:1em}
+.focus pre{overflow:auto;background:#122d35;color:#cff9ec;font:0.83em/1.65 Consolas,monospace;padding:18px;border-radius:12px}
+.focus math{font-size:1.18em;vertical-align:middle}
+.focus mark{background:#ffdf87;color:#332516}
+.annotations{border-block:1px solid var(--line);padding:16px 0}
+.annotations summary{font-weight:600;cursor:pointer}
+.annotations textarea{width:100%;min-height:145px}
+.focus .line button{padding:10px 14px;background:var(--green);color:var(--paper);text-decoration:none}
+#quiz fieldset{min-width:0;border:1px solid var(--line);border-radius:14px;padding:14px}
+#quiz label{display:flex;flex-direction:row;align-items:center;padding:8px;cursor:pointer}
+#quiz input{width:auto;flex:none}
+.feedback:not(:empty),#quiz output{display:block;color:var(--green);padding:10px}
+.lessonLinks .lessonItem button.lessonName{border:0;padding:4px;text-align:left;white-space:normal}
+@media(max-width:860px){
+ #page>.heading,.phasePage>h1{padding:18px;min-height:auto}
+ #page>.heading::before,.phasePage>h1::before{opacity:.13;height:100%}
+ #page>.heading h1,.phasePage>h1{font-size:26px}
+ #inside:has(.focus){padding:18px 16px 55px}
+ .focus .tools{gap:5px}
+ .focus .tools button,.shelf button{font-size:13px;padding:8px 10px}
+ .shelf{flex-wrap:nowrap;overflow-x:auto;position:sticky;bottom:0;z-index:2;background:var(--paper);border-radius:14px;padding:5px}
+ .shelf button{flex:none}
+}
+
+#clipHint:empty{display:none}
+#quiz label:has(input[type=number]){display:grid;gap:10px;justify-items:stretch}
+#quiz input[type=number]{width:100%}
+@media(max-width:860px){
+ .shelf{display:grid;grid-template-columns:repeat(5,minmax(0,auto));gap:2px;position:fixed;inset:auto 0 0;margin:0;padding:6px 3px calc(7px + env(safe-area-inset-bottom));border-radius:0;border-top:1px solid var(--line)}
+ .shelf button{padding:9px 1px;font-size:clamp(11px,3.3vw,14px);border:0}
+ #page:has(.shelf){padding-bottom:85px}
+ #notice{bottom:68px}
+}

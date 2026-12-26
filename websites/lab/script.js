@@ -35,7 +35,7 @@ function example(){
 let db=JSON.parse(localStorage.getItem('research-v1')||'null')||example();
 const by=id=>[...db.subjects,...db.topics,...db.cards].find(x=>x.id===id);
 let persist=data=>localStorage.setItem('research-v1',JSON.stringify(data));
-const save=()=>persist(db);
+const save=()=>{clearTimeout(studyTimer);studyTimer=null;persist(db)};
 const libraryCards=()=>db.cards.filter(c=>!c.phase);
 const ofTopic=id=>db.cards.filter(c=>!c.phase&&c.t===id);
 const tagsFor=t=>unique([...t.tags,...ofTopic(t.id).flatMap(c=>c.tags)]);
@@ -89,7 +89,7 @@ function artwork(i){
  }
  return `<svg viewBox="0 0 340 145" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="340" height="145" fill="${bg}"/><circle cx="${i%3===0?117:178}" cy="${i%3===0?47:72}" r="${i%3===0?26:39}" fill="${sun}"/>${paths}</svg>`;
 }
-const matches=(x,q)=>[x.name,x.body,x.studyAnswer,x.take,x.url,x.file,x.channel,x.summary?.join(' '),x.tags?.join(' '),x.phases?.map(p=>p.name+' '+p.body).join(' ')].join(' ').toLowerCase().includes(q);
+const matches=(x,q)=>[x.name,x.body,x.journal,x.clips?.join(" "),x.studyAnswer,x.take,x.url,x.file,x.channel,x.summary?.join(' '),x.tags?.join(' '),x.phases?.map(p=>p.name+' '+p.body).join(' ')].join(' ').toLowerCase().includes(q);
 function chatURL(raw){
  const u=http(raw);
  if(!u||u.origin!=='https://chatgpt.com'||!/^\/(?:g\/[\w-]+\/)?c\/[\w-]+\/?$/.test(u.pathname))return '';
@@ -141,11 +141,10 @@ function attachChat(id){
  });
 }
 function lessonList(items){
- return items.length?`<div class="lessonLinks">${items.map((c,j)=>{
- const title=`<span class="lessonNumber">${padded(j+1)}</span><b>${esc(lessonTitle(c))}${c.studied?' <em>✓ Studied</em>':''}</b>`;
- const url=chatURL(c.chat);
- return `<div class="lessonItem">${url?`<a class="lessonName" data-return="${c.id}" href="${esc(url)}" target="_self" rel="noreferrer">${title}</a>`:btn('lesson',title,c.id)}${lessonTools(c,true)}</div>`;
- }).join('')}</div>`+(items.some(c=>chatURL(c.chat))?'<p class="hint">Lesson titles open ChatGPT in this tab. Use Back to return here.</p>':''):'<p class="hint">Only the phase overview is available so far.</p>';
+ return items.length?'<div class="lessonLinks">'+items.map((c,j)=>{
+ const title=`<span class="lessonNumber">${padded(j+1)}</span><b>${esc(lessonTitle(c))}${c.stage==='Review'?' <em>Review</em>':c.studied?' <em>✓ Studied</em>':c.opened?' <em>Learning</em>':''}</b>`;
+ return '<div class="lessonItem">'+btn('lesson',title,c.id,'lessonName')+lessonTools(c,true)+'</div>';
+ }).join('')+'</div>':'<p class="hint">Only the phase overview is available so far.</p>';
 }
 function linkLessons(id){
  const {items}=phaseInfo(id);
@@ -161,8 +160,9 @@ function restoreLesson(){
  if(!id||!c)return false;
  const t=by(c.t),p=t?.phases?.find((x,i)=>lessons(t,i).includes(c));
  if(!p)return false;
- history.replaceState(null,'',location.pathname+location.search+'#phase/'+p.id);
+ const reading=history.state?.reading;history.replaceState(null,"",location.pathname+location.search+"#phase/"+p.id);
  go('phase',p.id,true);
+ if(reading){lessonReader(id);return true}
  const row=all('a[data-return]').find(a=>a.dataset.return===id);
  row?.scrollIntoView({block:'center'});
  row?.focus({preventScroll:true});
@@ -170,7 +170,7 @@ function restoreLesson(){
 }
 document.addEventListener('click',e=>{
  const a=e.target.closest('a[data-return]');
- if(a&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey)history.replaceState({returnLesson:a.dataset.return},'');
+ if(a&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey)history.replaceState({returnLesson:a.dataset.return,reading:!!$('#inside .lessonBody')},'');
 });
 window.addEventListener('pageshow',e=>{if(e.persisted&&history.state?.returnLesson)history.replaceState(null,'')});
 function importLessons(id){
@@ -261,17 +261,17 @@ function lessonPDF(id){
  const c=by(id);
  try{
    const blob=c.studyFile?new Blob([Uint8Array.from(atob(c.studyFile),s=>s.charCodeAt(0))],{type:'application/pdf'}):makeStudyPDF(c,c.studyAnswer).output('blob');
-   history.replaceState({returnLesson:id},'');
+   history.replaceState({returnLesson:id,reading:!!$('#inside .lessonBody')},'');
    location.assign(URL.createObjectURL(blob));
  }catch{toast('Could not create the PDF. Check your connection and retry.')}
 }
 function assessmentLabel(p){
- return Number.isFinite(p.score)?p.score+'%':p.assessing?'In progress':'No score yet';
+ return Number.isFinite(p.practice)?'Practice '+p.practice+'%'+(Number.isFinite(p.score)?' · External '+p.score+'%':''):Number.isFinite(p.score)?p.score+'%':p.assessing?'In progress':'No score yet';
 }
 function studyProgress(t){
  const groups=t.phases.map((p,i)=>lessons(t,i));
  const items=groups.flat(),done=items.filter(c=>c.studied).length;
- const scores=t.phases.filter(p=>Number.isFinite(p.score));
+ const scores=t.phases.filter(p=>Number.isFinite(p.score)||Number.isFinite(p.practice));
  const index=groups.findIndex(group=>group.some(c=>!c.studied));
  const i=index<0?Math.max(0,groups.findLastIndex(group=>group.length)):index;
  const p=t.phases[i];
@@ -282,7 +282,7 @@ function studyProgress(t){
  <div><span>Phase ${padded(i+1)} assessment</span>${btn('assess',assessmentLabel(p)+' '+icon('right'),p.id)}</div>
  </div>`;
 }
-function assess(id){
+function manualScore(id){
  const {p,i}=phaseInfo(id);
  const f=form('Phase '+padded(i+1)+' assessment',`<strong>${esc(p.name)}</strong>
  <label>Status<select name="state"><option value="none">No score yet</option><option value="started">In progress</option><option value="scored">Scored</option></select></label>
@@ -301,19 +301,6 @@ function assess(id){
 function phaseReader(id){
  const {p,i,items}=phaseInfo(id);
  show(p.name,`<div class="reader"><small>Phase ${padded(i+1)} · Overview</small><div>${markdown(p.body||'')}</div>${lessonList(items)}</div>`);
-}
-function lessonReader(id){
- const c=by(id),t=by(c.t);
- const phase=t.phases.find((p,i)=>lessons(t,i).some(n=>n.id===id));
- const {i,items}=phaseInfo(phase.id),j=items.indexOf(c);
- show(lessonTitle(c),`<div class="reader">
- ${btn('phaseReader','← Phase '+padded(i+1)+' · '+esc(phase.name),phase.id)}
- <small>Lesson ${j+1} of ${items.length}</small>
- ${lessonTools(c)}
- ${c.summary?'<details><summary>TL;DR</summary><ul>'+c.summary.map(x=>'<li>'+inline(x)+'</li>').join('')+'</ul></details>':''}
- <div class="lessonBody">${(c.studyAnswer||c.body||"").split("```").map((part,i)=>i%2?"<pre style=\"overflow:auto;padding:14px;background:#edf5f2;color:#143d38;border-radius:10px;font:14px/1.3 monospace;white-space:pre\">"+esc(part)+"</pre>":markdown(part)).join("")}</div>
- ${btn('studied',c.studied?'Studied · Undo':'Mark as studied',id)}
- <div class="line">${j?btn('lesson','← Previous',items[j-1].id):''}${j+1<items.length?btn('lesson','Next lesson →',items[j+1].id):btn('close','Finish reading')}</div></div>`);
 }
 function phaseSymbol(name){
  const choices=[
@@ -440,7 +427,7 @@ function videoForm(id){
 }
 function topicCard(t){
  const s=by(t.s),cards=ofTopic(t.id),n=cards.filter(c=>c.kind==='note').length;
- return `<article class="card"><button class="art" data-do="topic" data-id="${t.id}" aria-label="Open ${esc(t.name)}">${artwork(s.color)}</button><div class="pad">
+ return `<article class="card"><button class="art" data-do="topic" data-id="${t.id}" aria-label="Open ${esc(t.name)}">${studyArt(t,s.color)}</button><div class="pad">
  <div class="meta">${dot(s)}${esc(s.name)}${t.sample?' · Example':''}</div>
  <h2>${btn('topic',esc(t.name),t.id,'plain')}</h2>
  ${t.phases?.length?studyProgress(t):'<div class="wrap">'+tags(tagsFor(t))+'</div>'}
@@ -484,6 +471,8 @@ function render(){
  let title=active?.name||({library:'Research library',source:'Source cards',note:'Atomic notes',overlap:'Shared tags'})[view];
  let out=`<div class="heading"><div>${active?btn(topic?'subjectView':'go','← '+esc(topic?sub.name:'Library'),topic?sub.id:'library'):'<small>Research Lab &nbsp; / &nbsp; Workspace</small>'}<h1>${esc(title)}</h1><p>${view==='overlap'?'Explore questions connected by tags across subjects.':topic?'Collect evidence and connect your ideas.':isTopics?'Explore questions across your subjects.':view==='source'?'Links, PDFs and text with a takeaway for each.':'One idea per note, linked to its evidence.'}</p></div>
  <div class="row">${active?btn(topic?'question':'subject','Edit',active.id):''}${isTopics?btn('question','＋ New topic','','primary'):btn('new','＋ '+(view==='source'?'Source':'Note'),view==='source'?'source':'note','primary')}${topic?btn('new','＋ Source','source'):''}</div></div>`;
+ if(view==='library'&&!canvas&&!filter&&!q)out=dashboard(out);
+ if(q)cards.sort((a,b)=>Number(b.name.toLowerCase().includes(q))-Number(a.name.toLowerCase().includes(q)));
  if(topic&&!canvas){
    out+=study(topic);
    if(!q&&topic.phases?.length){
@@ -498,7 +487,7 @@ function render(){
  else if((canvas||!isTopics?cards:topics).length)out+='<div class="grid">'+(isTopics?topics.map(topicCard):cards.map(card)).join('')+'</div>';
  else if(topic?.phases?.length&&!canvas&&!q&&!filter)out+='<div class="empty">Lessons are inside each phase. Other notes and sources appear here.</div>';
  else out+='<div class="empty">No matches here. '+(q||filter?btn('clear','Clear filters'):btn('add','Add to library'))+'</div>';
- if(isTopics&&!canvas&&cards.length)out+=`<div class="toolbar"><h2>${q?'Matching cards':'From the archive'}</h2></div><div class="strip">${cards.slice().reverse().slice(0,q?cards.length:6).map(c=>`<div class="row"><div class="tile ${c.kind}">${icon(c.kind)}</div>${btn('read',esc(c.name),c.id,'plain')}<span class="muted">${esc(by(by(c.t).s).name)}</span>${btn('read','View',c.id)}</div>`).join('')}</div>`;
+ if(isTopics&&!canvas&&cards.length)out+=`<div class="toolbar"><h2>${q?'Matching cards':'From the archive'}</h2></div><div class="strip">${(q?cards:cards.slice().reverse()).slice(0,q?cards.length:6).map(c=>`<div class="row"><div class="tile ${c.kind}">${icon(c.kind)}</div>${btn('read',esc(c.name),c.id,'plain')}<span class="muted">${esc(by(by(c.t).s).name)}</span>${btn('read','View',c.id)}</div>`).join('')}</div>`;
  if(view==='library'&&db.subjects.some(s=>s.sample))out+=`<p class="hint">Starter examples are included in this library. ${btn('samples','Remove examples')}</p>`;
  $('#page').innerHTML=out;
  if(canvas&&cards.length)wire(cards);
@@ -665,6 +654,7 @@ function markdown(text){
 }
 function read(id){
  const c=by(id);
+ if((c.lessonPhase||c.studyAnswer)&&by(c.t)?.phases?.length)return lessonReader(id);
  if(c.phase){modal.close();return reopenPhase(c.phase)}
  const related=libraryCards().filter(x=>x!==c&&(x.body?.includes(':'+id+']')||db.edges.some(e=>e.includes(x.id)&&e.includes(id))));
  show(c.name,`<div class="reader">
@@ -735,7 +725,7 @@ function syncThemeButton(){
  $('#theme').title=dark?'Switch to light mode':'Switch to dark mode';
 }
 syncThemeButton();
-const actions={
+const actions={...studyActions,
  theme:()=>{
    const root=document.documentElement;
    root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
@@ -750,8 +740,9 @@ const actions={
  linkLessons,lessonPDF,attachChat,editAnswers,importLessons,
  assess,studied:id=>{
    const c=by(id);
-   c.studied=!c.studied;
+   c.studied=!c.studied; c.stage=c.studied?"Studied":"Learning";
    save();
+   $('#inside [data-do="review"]').textContent='Review later';
    $('#inside [data-do="studied"]').textContent=c.studied?'Studied · Undo':'Mark as studied';
    render();
  },
@@ -796,4 +787,8 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Escape')document.body.classList.remove('open');
  if(e.key==='/'&&!modal.open&&e.target!==$('#query')){e.preventDefault();$('#query').focus()}
 });
+modal.addEventListener('close',()=>{if(studyTimer){save();render()}});
+window.addEventListener('pagehide',()=>{if(studyTimer)save()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&studyTimer)save()});
+document.addEventListener('mousedown',e=>{if(e.target.closest('[data-do="highlight"]'))e.preventDefault()});
 if(!restoreLesson()&&!restoreRoute())render();
