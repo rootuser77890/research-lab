@@ -1,11 +1,15 @@
 (() => {
  const toggle=$('#taskToggle'),panel=$('#taskPanel'),entry=$('#taskText'),rows=$('#taskRows');
  const active=$('#activeTasks'),records=$('#taskRecords'),message=$('#taskMessage');
- let archive=false,lastDB;
+ let archive=false,lastDB,interacted=false;
  function draw(){
    lastDB=db;
    const tasks=db.tasks||[],done=tasks.filter(t=>t.completed).sort((a,b)=>b.completed-a.completed);
-   const open=tasks.filter(t=>!t.completed);
+   const open=tasks.filter(t=>!t.completed).reverse();
+   if(!interacted&&$('#ideaPanel').inert){
+     panel.inert=!open.length;
+     toggle.setAttribute('aria-expanded',String(!panel.inert))
+   }
    toggle.querySelector('span').textContent=open.length;
    active.textContent='To-do ('+open.length+')';
    records.textContent='Records ('+done.length+')';
@@ -14,7 +18,7 @@
    $('#taskEntry').hidden=archive;
    rows.replaceChildren();
    for(const task of archive?done:open){
-     const row=document.createElement(archive?'div':'label');
+     const row=document.createElement('div');
      row.className='taskRow';
      const title=document.createElement('span');
      title.textContent=task.title;
@@ -29,6 +33,7 @@
        row.append(title,control)
      }else{
        control.type='checkbox';
+       control.setAttribute('aria-label','Complete '+task.title);
        row.append(control,title)
      }
      control.addEventListener(archive?'click':'change',()=>{
@@ -37,7 +42,8 @@
        save();draw();
        message.textContent=archive?'Restored to To-do.':'Completed and moved to Records.';
        const next=rows.children[pos]||rows.lastElementChild;
-       (next?.querySelector('button,input')||(archive?records:entry)).focus({preventScroll:true})
+       if(archive){tab(false);message.textContent='Restored to To-do.';return}
+       (next?.querySelector('input')||entry).focus({preventScroll:true})
      });
      rows.append(row)
    }
@@ -47,6 +53,7 @@
    archive=showRecords;message.textContent='';draw();rows.scrollTop=0
  }
  function expand(open){
+   interacted=true;
    toggle.setAttribute('aria-expanded',String(open));panel.inert=!open;
    if(open){tab(false);entry.focus({preventScroll:true})}else toggle.focus()
  }
@@ -54,10 +61,11 @@
    const title=entry.value.trim();
    if(!title){entry.focus();message.textContent='Enter a task first.';return}
    (db.tasks??=[]).push({id:uid(),title,completed:null});
-   save();entry.value='';draw();entry.focus();rows.scrollTop=rows.scrollHeight;
+   save();entry.value='';draw();entry.focus();rows.scrollTop=0;
    message.textContent='Task added.'
  }
  toggle.onclick=()=>expand(panel.inert);
+ $('#ideaToggle').addEventListener('click',()=>{interacted=true});
  $('#foldTasks').onclick=()=>expand(false);
  active.onclick=()=>tab(false);records.onclick=()=>tab(true);
  $('#addTask').onclick=add;

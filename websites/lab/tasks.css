@@ -12,7 +12,7 @@
 #foldTasks{margin-left:auto;font-size:20px}
 #taskText{flex:1;min-width:0;font-size:16px}
 #taskRows{max-height:42dvh;overflow:auto;overscroll-behavior:contain;color:var(--muted);padding:10px 0}
-.taskRow{padding:10px 4px;flex-direction:row;border-bottom:1px solid var(--line);font-size:15px;font-weight:500;color:var(--ink);cursor:pointer}
+.taskRow{padding:10px 4px;flex-direction:row;border-bottom:1px solid var(--line);font-size:15px;font-weight:500;color:var(--ink)}
 .taskRow span{flex:1;overflow-wrap:anywhere;white-space:pre-wrap}
 .taskRow input{width:20px;height:20px;flex:none;accent-color:var(--green);cursor:pointer}
 .taskRow time{display:block;color:var(--muted);font-size:12px;margin-top:3px}
