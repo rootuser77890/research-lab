@@ -55,15 +55,30 @@ function lessonReader(id){
  c.opened=Date.now();if(!c.stage&&!c.studied)c.stage='Learning';save();render()
  }
  const action=(key,title)=>btn(key,title,id);
- show(lessonTitle(c),'<div class="reader focus">'+
- '<div class="wrap">'+btn('openPhase','← Phase '+padded(i+1)+' · '+esc(phase.name),phase.id)+'<small>Lesson '+(j+1)+' of '+items.length+'</small></div>'+
- '<div class="wrap tools">'+action('pin',c.pinned?'★ Bookmarked':'☆ Bookmark')+action('smaller','A−')+action('larger','A+')+action('width','Reading width')+action('journal','Notes')+action('highlight','Highlight selection')+'</div>'+
- '<div id="clipHint" role="status"></div>'+lessonTools(c)+(c.summary?'<details><summary>TL;DR</summary>'+c.summary.map(x=>'<p>'+inline(x)+'</p>').join('')+'</details>':'')+
+ const navigation=(j?btn('lesson','← Prev',items[j-1].id):'')+
+   (j+1<items.length?btn('lesson','Next →',items[j+1].id):btn('openPhase','Finish',phase.id));
+ const bar='<div class="readingBar" role="banner"><div class="readingInner">'+
+   '<div class="readingNav">'+btn('openPhase','← Phase '+padded(i+1),phase.id)+'<span>Lesson '+(j+1)+' / '+items.length+'</span>'+navigation+'</div>'+
+   '<div class="readingTitle"></div>'+
+   '<div class="readingTools">'+action('pin',c.pinned?'★ Bookmarked':'☆ Bookmark')+action('journal','Notes')+
+   action('highlight','Highlight')+action('smaller','A−')+action('larger','A+')+action('width','Width')+
+   lessonTools(c)+action('review',c.stage==='Review'?'Remove from review':'Review later')+
+   action('studied',c.studied?'Studied · Undo':'Mark as studied')+'</div></div></div>';
+ show(lessonTitle(c),bar+'<div class="reader focus">'+
+ '<div id="clipHint" role="status"></div>'+(c.summary?'<details><summary>TL;DR</summary>'+c.summary.map(x=>'<p>'+inline(x)+'</p>').join('')+'</details>':'')+
  '<div class="lessonBody">'+lessonContent(c)+'</div>'+
  '<details class="annotations"><summary>My notes & highlights</summary><label>Personal notes<textarea id="journal">'+esc(c.journal)+'</textarea></label><div id="clips"></div></details>'+
  (related.length?'<div><small>Related in other courses</small><div class="wrap">'+related.map(x=>btn('lesson',esc(lessonTitle(x)),x.id)).join('')+'</div></div>':'')+
- '<div class="wrap">'+action('studied',c.studied?'Studied · Undo':'Mark as studied')+action('review',c.stage==='Review'?'Remove from review':'Review later')+'</div>'+
- '<div class="line">'+(j?btn('lesson','← Previous',items[j-1].id):'')+(j+1<items.length?btn('lesson','Next lesson →',items[j+1].id):btn('openPhase','Finish phase',phase.id))+'</div></div>');
+ '</div>');
+ const heading=$('#inside > .line');
+ $('.readingTitle').append(heading.querySelector('h2'));
+ $('.readingNav').append(heading.querySelector('button'));
+ heading.remove();
+ const tools=$('.readingTools');
+ for(const [key,label] of Object.entries({smaller:'Decrease text size',larger:'Increase text size',width:'Toggle reading width',highlight:'Highlight selected text'})){
+   const control=tools.querySelector('[data-do="'+key+'"]');
+   control.setAttribute('aria-label',label);control.title=label
+ }
  const box=$('#journal');
  box.oninput=()=>{c.journal=box.value;queueStudySave()};
  drawClips(c);readerSize();

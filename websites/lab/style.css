@@ -337,3 +337,41 @@ dialog:has(.focus){width:100%;height:100dvh;max-height:100dvh;max-width:none;bor
  #page:has(.shelf){padding-bottom:85px}
  #notice{bottom:68px}
 }
+
+/* Full-width lesson controls, independent of the reading column. */
+#modal #inside:has(.focus){width:100%;max-width:none;padding:0}
+#modal:has(.focus){scroll-padding-top:156px}
+.readingBar{position:sticky;top:0;z-index:3;color:#f6fffe;background:linear-gradient(112deg,#104e4b,#203d60);box-shadow:0 3px 14px #0f24331a}
+[data-theme="dark"] .readingBar{background:linear-gradient(112deg,#125551,#293e68)}
+.readingInner{max-width:1120px;margin:auto;padding:8px 22px 10px}
+.readingNav,.readingTools{display:flex;align-items:center;gap:6px}
+.readingNav span{margin-right:auto;color:#c1e6e1;font-size:13px;font-variant-numeric:tabular-nums}
+.readingTitle h2{color:inherit;margin:5px 0 10px;font:600 clamp(19px,2.1vw,25px)/1.2 Georgia,serif}
+.readingTools{overflow-x:auto;scrollbar-width:thin;scrollbar-color:#9fc6c9 transparent}
+.readingBar .lessonTools{display:contents}
+.readingBar :is(button,a),.readingBar .lessonTools :is(button,a){
+ flex:none;display:inline-flex;align-items:center;border:1px solid #ffffff27;border-radius:8px;
+ padding:6px 10px;background:#ffffff0e;color:#fff;text-decoration:none;font:600 13px/1.3 "Segoe UI",sans-serif;white-space:nowrap
+}
+.readingNav button{background:transparent;border-color:transparent}
+.readingNav button:first-child{padding-left:0}
+.readingBar :is(button,a):hover,.readingBar .lessonTools :is(button,a):hover{background:#ffffff28}
+.readingBar [data-do=studied]{color:#123d3a;background:#a0efd1;margin-left:auto}
+.readingBar [data-do=studied]:hover{background:#c2ffe5}
+.readingBar :focus-visible{outline:2px solid #ffe4a3;outline-offset:-2px}
+#modal .focus{width:100%;max-width:800px;margin:auto;padding:18px 26px 98px;gap:14px}
+#modal .focus.wide{max-width:1090px}
+.focus .lessonBody{margin:0}
+.focus .lessonBody>:first-child,.focus .lessonBody>section:first-child>:first-child{margin-top:0}
+.focus .lessonBody>br:first-child{display:none}
+@media(max-width:720px){
+ .readingInner{padding:5px 12px 8px}
+ .readingNav{gap:2px}
+ .readingNav span{font-size:12px}
+ .readingBar :is(button,a),.readingBar .lessonTools :is(button,a){font-size:12px;min-height:34px;padding:5px 8px}
+ .readingNav button{padding-inline:5px}
+ .readingTitle h2{margin:3px 0 8px;font-size:19px}
+ .readingTools{padding-right:16px;scroll-padding-inline:8px}
+ #modal .focus{padding:15px 16px 90px}
+}
+@media(max-height:500px){.readingBar{position:static}}
