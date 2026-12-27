@@ -155,10 +155,21 @@ async function connectLibrary(){
 function mergeReading(base,local,remote){
  const result=structuredClone(remote), allowed=['opened','stage','pinned','studied','journal','clips'];
  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
- const stripped=library=>({...library,cards:library.cards.map(c=>{
+ const stripped=library=>({...library,tasks:undefined,cards:library.cards.map(c=>{
  const item={...c};for(const k of allowed)delete item[k];return item
  })});
  if(!same(stripped(base),stripped(local)))return null;
+ const original=new Map((base.tasks||[]).map(t=>[t.id,t]));
+ for(const task of local.tasks||[]){
+   const before=original.get(task.id);
+   if(same(task,before))continue;
+   const tasks=result.tasks??=[];
+   const index=tasks.findIndex(t=>t.id===task.id);
+   if(index<0&&!before)tasks.push(structuredClone(task));
+   else if(index<0)return null;
+   else if(same(tasks[index],before))tasks[index]=structuredClone(task);
+   else if(!same(tasks[index],task))return null;
+ }
  const dest=new Map(result.cards.map(c=>[c.id,c]));
  for(const [i,c] of local.cards.entries()){
  const before=base.cards[i],target=dest.get(c.id);
