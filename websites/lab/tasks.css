@@ -27,3 +27,29 @@
 }
 @media(max-width:365px){header .dive{font-size:0;gap:0}header .dive svg{display:block}}
 @media(prefers-reduced-motion:reduce){#taskPanel,#taskToggle svg{transition:none}}
+
+#ideaToggle{background:var(--paper);color:var(--green);border:1px solid var(--line);padding:8px 10px}
+#ideaToggle[aria-expanded=true]{background:var(--green);color:var(--paper)}
+#ideaPanel{display:grid;grid-template-rows:1fr;transition:grid-template-rows .26s ease,opacity .2s ease}
+#ideaPanel[inert]{grid-template-rows:0fr;opacity:0}
+#ideaPanel>div{overflow:hidden;min-height:0}
+#foldIdeas{margin-left:auto;font-size:20px}
+#ideaText{width:100%;min-height:94px;font:16px/1.5 "Segoe UI",sans-serif;resize:vertical}
+.ideaActions,#ideaRows article{display:flex;align-items:center;gap:10px}
+.ideaActions{flex-wrap:wrap;margin-top:8px}
+#ideaPanel [hidden]{display:none}
+#ideaMessage,#ideaRows time{font-size:13px;color:var(--muted)}
+#ideaCount{font-size:18px;margin:20px 0 6px}
+#ideaRows{max-height:38dvh;overflow:auto;overscroll-behavior:contain}
+#ideaRows article{border-top:1px solid var(--line);padding:12px 0;align-items:start}
+#ideaRows article div{flex:1;min-width:0}
+#ideaRows p{white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0}
+#ideaRows button{color:var(--green)}
+@media(max-width:720px){
+ header .dive{font-size:0;gap:0;padding:6px}
+ header .dive svg{display:block}
+ #ideaToggle{font-size:13px;padding:8px 6px}
+ #ideaToggle svg{display:none}
+}
+@media(max-width:380px){header #mobile,header #theme,header .primary{padding-inline:6px}}
+@media(prefers-reduced-motion:reduce){#ideaPanel{transition:none}}

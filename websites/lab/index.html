@@ -14,12 +14,13 @@
 </script>
 <link rel="stylesheet" href="style.css?v=learn1">
 <link rel="stylesheet" href="assistant.css?v=1">
-<link rel="stylesheet" href="tasks.css?v=1">
+<link rel="stylesheet" href="tasks.css?v=2">
 <script defer src="jspdf.umd.min.js"></script>
 <script defer src="study.js?v=learn1"></script>
 <script defer src="script.js?v=learn1"></script>
 <script defer src="tasks.js?v=1"></script>
-<script defer src="cloud.js?v=tasks1"></script>
+<script defer src="ideas.js?v=1"></script>
+<script defer src="cloud.js?v=ideas1"></script>
 <script defer src="assistant.js?v=1"></script>
 </head>
 <body>
@@ -36,6 +37,7 @@
 <label class="search"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="query" type="search" placeholder="Search questions, notes, sources…" aria-label="Search library"><kbd>/</kbd></label>
 <button data-do="dive" class="dive"><svg viewBox="0 0 24 24"><path d="M2 5h4c5 0 7 14 12 14h4m-4-4 4 4-4 4M2 19h4q2 0 4-4m4-6q2-4 4-4h4m-4-4 4 4-4 4"/></svg>Random Dive</button>
 <button id="taskToggle" aria-expanded="false" aria-controls="taskPanel">To-do list <span>0</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+<button id="ideaToggle" aria-expanded="false" aria-controls="ideaPanel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9ZM9 20h6m-5 3h4"/></svg>Ideas</button>
 <button id="theme" data-do="theme" aria-label="Dark mode">
   <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z"/></svg>
   <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></svg>
@@ -53,6 +55,15 @@
   <div id="taskEntry"><input id="taskText" maxlength="300" aria-label="New task" placeholder="What would you like to do?"><button id="addTask" class="primary">Add task</button></div>
   <div id="taskRows"></div>
   <div id="taskMessage" aria-live="polite"></div>
+ </div></div>
+</section>
+<section id="ideaPanel" aria-label="Ideas" inert>
+ <div><div class="taskBox">
+  <div class="taskTabs"><strong id="ideaHeading">New idea</strong><button id="foldIdeas" aria-label="Collapse ideas">⌃</button></div>
+  <textarea id="ideaText" aria-label="Write an idea" rows="3" placeholder="What are you thinking about?"></textarea>
+  <div class="ideaActions"><button id="saveIdea" class="primary">Save idea</button><button id="cancelIdea" hidden>Cancel edit</button><span id="ideaMessage" aria-live="polite"></span></div>
+  <h2 id="ideaCount">Saved ideas</h2>
+  <div id="ideaRows"></div>
  </div></div>
 </section>
 <div id="page"></div>
