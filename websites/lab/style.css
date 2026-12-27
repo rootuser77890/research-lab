@@ -1,6 +1,6 @@
 *{box-sizing:border-box}
 :root{--ink:#172e30;--muted:#607171;--line:#dce1dc;--green:#116456;--paper:#f8f8f5;--side:235px}
-body{margin:0;font:15px/1.5 "Segoe UI",sans-serif;background:var(--paper);color:var(--ink)}
+body{margin:0;font:15px/1.4 "Segoe UI",sans-serif;background:var(--paper);color:var(--ink)}
 button,input,textarea,select{font:inherit;color:inherit}
 button,a{cursor:pointer;transition:background .16s,color .16s,box-shadow .16s}
 button{border:0;background:none;padding:8px 12px;border-radius:8px;font-weight:550;display:inline-flex;align-items:center;justify-content:center;gap:7px}
@@ -124,10 +124,10 @@ summary{cursor:pointer;font-weight:650;color:var(--green)}
 .lessonName:hover,.lessonName:focus{text-decoration:underline;color:var(--green)}
 .lessonTools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:5px 0}
 .lessonTools button,.reader .lessonTools button,.lessonTools a{font-size:13px;font-weight:600;padding:7px 12px;border:1px solid var(--line);border-radius:8px;color:var(--green);text-decoration:none}
-.lessonBody{font-size:17px;line-height:1.7;overflow-wrap:anywhere}
+.lessonBody{font-size:17px;line-height:1.45;overflow-wrap:anywhere}
 .lessonBody h3{margin:12px 0 6px}
 .lessonBody br{display:none}
-.lessonBody p{margin-bottom:14px}
+.lessonBody p{margin:0 0 .45em}
 dialog:has(.lessonBody){width:min(750px,95vw)}
 .study p{white-space:pre-line;margin:10px 0}
 .study .row{flex-wrap:wrap;margin-top:8px;gap:4px}
@@ -135,7 +135,7 @@ dialog:has(.lessonBody){width:min(750px,95vw)}
 .study .lesson{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
 .lesson a{display:block;font-weight:650}
 blockquote{border-left:3px solid #74ae98;margin:8px 0;padding:8px 15px;background:#f5f8f6}
-.reader p{color:var(--ink);line-height:1.7}
+.reader p{color:var(--ink);line-height:1.45}
 .reader button{color:var(--green);text-decoration:underline;padding:2px 4px}
 code{background:#eee;padding:2px}
 #notice{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:white;padding:12px 20px;border-radius:12px;z-index:7}
@@ -195,7 +195,7 @@ code{background:#eee;padding:2px}
 .phasePage nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:16px}
 .phasePage h1{margin:8px 0 24px;font-size:clamp(26px,4vw,40px);line-height:1.2}
 .phasePanel{padding:clamp(14px,3vw,28px);margin-bottom:20px}
-.phasePanel p{line-height:1.65}
+.phasePanel p{line-height:1.45}
 .phasePanel h2{margin:0}
 
 /* Keep the illustrated skyline clear of page titles and actions. */
@@ -301,10 +301,10 @@ body:has(dialog[open] .focus){overflow:hidden}
 dialog:has(.focus){width:100%;height:100dvh;max-height:100dvh;max-width:none;border-radius:0;background:var(--paper);overscroll-behavior:contain}
 #inside:has(.focus){max-width:800px;margin:auto;padding:32px 26px 90px}
 #inside:has(.focus.wide){max-width:1090px}
-.focus .lessonBody{font:var(--reading)/1.75 Georgia,serif;margin:12px 0}
+.focus .lessonBody{font:var(--reading)/1.45 Georgia,serif;margin:12px 0}
 .focus .lessonBody p{font-size:inherit}
 .focus h3{font:650 1.16em/1.35 "Segoe UI",sans-serif;color:var(--green);margin:1.6em 0 .7em}
-.focus section{margin-bottom:1em}
+.focus section{margin-bottom:.55em}
 .focus pre{overflow:auto;background:#122d35;color:#cff9ec;font:0.83em/1.65 Consolas,monospace;padding:18px;border-radius:12px}
 .focus math{font-size:1.18em;vertical-align:middle}
 .focus mark{background:#ffdf87;color:#332516}
