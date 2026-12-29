@@ -195,7 +195,9 @@ code{background:#eee;padding:2px}
 .phaseEntry span{color:var(--green);font-weight:600}
 .phaseEntry:hover span{text-decoration:underline}
 .phaseEntry:focus-visible{outline:2px solid var(--green);outline-offset:-4px}
-.phasePage{max-width:920px;margin:auto}
+#page:has(>.phasePage){width:100%;max-width:none;padding-inline:clamp(10px,1.5vw,24px)}
+.phasePage{width:100%}
+.phasePage .lessonLinks{grid-template-columns:repeat(auto-fit,minmax(min(100%,315px),1fr))}
 .phasePage nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:16px}
 .phasePage h1{margin:8px 0 24px;font-size:clamp(26px,4vw,40px);line-height:1.2}
 .phasePanel{padding:clamp(14px,3vw,28px);margin-bottom:20px}
