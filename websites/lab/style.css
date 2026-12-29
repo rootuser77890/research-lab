@@ -419,3 +419,36 @@ main>header{height:auto;min-height:56px;padding-block:6px;row-gap:2px}
  #page>.heading h1,.phasePage>h1{font-size:24px}
  main>header .search input{padding-block:5px}
 }
+
+/* Lesson title and persistent bottom navigation */
+#modal:has(.focus){scroll-padding-block:60px 64px}
+#modal .readingInner{display:flex;align-items:center;justify-content:space-between;gap:8px 14px;padding:10px 16px;flex-wrap:wrap}
+.readingInner>span{font-size:12px;color:#c9e6e2;white-space:nowrap}
+.readingTitle h2{margin:0}
+.readingBar,.lessonBottom{flex:none}
+.lessonBottom{position:sticky;bottom:0;z-index:5;background:var(--surface,white);border-top:1px solid var(--line);padding:6px 108px calc(6px + env(safe-area-inset-bottom)) 12px}
+.lessonBottom .readingTools{max-width:1080px;margin:auto;overflow:visible;justify-content:center;gap:6px}
+.lessonBottom :is(button,summary,a){display:inline-flex;align-items:center;justify-content:center;min-height:36px;border:1px solid var(--line);border-radius:9px;padding:6px 12px;font:600 14px/1.2 "Segoe UI",sans-serif;cursor:pointer;color:var(--green);text-decoration:none}
+.lessonBottom .readingTools>button:last-child,.lessonBottom [data-do=studied]{background:var(--green);color:var(--paper)}
+.lessonBottom .readerMore{padding:0;margin:0;border:0;background:transparent}
+.readerMore summary{list-style:none}
+.readerMore summary::-webkit-details-marker{display:none}
+.readerMore[open] summary,.lessonBottom :is(button,summary,a):hover{box-shadow:inset 0 0 0 1px var(--green)}
+.readerMore>div{position:absolute;bottom:calc(100% + 5px);left:50%;transform:translateX(-50%);width:min(420px,95vw);max-height:60dvh;overflow:auto;display:flex;flex-wrap:wrap;gap:7px;padding:12px;border:1px solid var(--line);background:var(--surface,white);border-radius:14px;box-shadow:0 6px 30px #102f3940}
+.readerMore:not([open])>div{display:none}
+.readerMore .lessonTools{display:contents}
+.readerMore>div :is(button,a){flex:1 0 auto}
+#modal:has(.lessonBottom) #tutor{right:10px;bottom:calc(6px + env(safe-area-inset-bottom))}
+#modal:has(.lessonBottom) #askAI{font-size:13px;padding:6px 10px;height:36px}
+#modal:has(.lessonBottom) #askAI span{font-size:15px}
+@media(max-width:520px){
+ #modal .readingInner{padding:7px 10px;gap:3px}
+ .readingTitle h2{font-size:17px}
+ .lessonBottom{padding-inline:5px 83px}
+ .lessonBottom .readingTools{gap:3px}
+ .lessonBottom .readingTools>button,.readerMore summary{padding:5px 7px;font-size:12px;white-space:nowrap}
+}
+@media(max-width:360px){
+ .lessonBottom{padding-right:48px}
+ #modal:has(.lessonBottom) #askAI{font-size:0;width:36px;padding:0}
+}

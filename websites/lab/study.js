@@ -48,6 +48,10 @@ function connections(c){
  const keys=words(c);
  return courseCards().filter(x=>x.t!==c.t&&words(x).some(w=>keys.includes(w))).slice(0,3)
 }
+document.addEventListener('click',e=>{
+ const menu=$('.readerMore[open]')
+ if(menu&&!menu.contains(e.target))menu.open=false
+})
 function lessonReader(id){
  const c=by(id),t=by(c.t),phase=t.phases?.find((p,i)=>p.id===c.lessonPhase||lessons(t,i).includes(c));
  if(!phase)return toast('This lesson needs a phase.');
@@ -56,26 +60,30 @@ function lessonReader(id){
  c.opened=Date.now();if(!c.stage&&!c.studied)c.stage='Learning';save();render()
  }
  const action=(key,title)=>btn(key,title,id);
- const navigation=(j?btn('lesson','← Prev',items[j-1].id):'')+
-   (j+1<items.length?btn('lesson','Next →',items[j+1].id):btn('openPhase','Finish',phase.id));
  const bar='<div class="readingBar" role="banner"><div class="readingInner">'+
-   '<div class="readingNav">'+btn('openPhase','← Phase '+padded(i+1),phase.id)+'<span>Lesson '+(j+1)+' / '+items.length+'</span>'+navigation+'</div>'+
-   '<div class="readingTitle"></div>'+
-   '<div class="readingTools">'+action('pin',c.pinned?'★ Bookmarked':'☆ Bookmark')+action('journal','Notes')+
+   '<div class="readingTitle"></div><span>Phase '+padded(i+1)+' · Lesson '+(j+1)+' / '+items.length+'</span></div></div>';
+ const bottom='<nav class="lessonBottom" aria-label="Lesson controls"><div class="readingTools">'+
+   (j?btn('lesson','← Prev',items[j-1].id):'')+
+   '<details class="readerMore"><summary>More</summary><div>'+
+   btn('openPhase','All lessons',phase.id)+action('pin',c.pinned?'★ Bookmarked':'☆ Bookmark')+action('journal','Notes')+
    action('highlight','Highlight')+action('smaller','A−')+action('larger','A+')+action('width','Width')+
    lessonTools(c)+action('review',c.stage==='Review'?'Remove from review':'Review later')+
-   action('studied',c.studied?'Studied · Undo':'Mark as studied')+'</div></div></div>';
+   action('studied',c.studied?'Studied · Undo':'Mark as studied')+'</div></details>'+
+   (j+1<items.length?btn('lesson','Next →',items[j+1].id):btn('openPhase','Finish',phase.id))+'</div></nav>';
  show(lessonTitle(c),bar+'<div class="reader focus">'+
  '<div id="clipHint" role="status"></div>'+(c.summary?'<details><summary>TL;DR</summary>'+c.summary.map(x=>'<p>'+inline(x)+'</p>').join('')+'</details>':'')+
  fieldPanel(c)+'<div class="lessonBody">'+lessonContent(c)+'</div>'+fieldCheck(c)+cyberLab(c)+
  '<details class="annotations"><summary>My notes & highlights</summary><label>Personal notes<textarea id="journal">'+esc(c.journal)+'</textarea></label><div id="clips"></div></details>'+
  (related.length?'<div><small>Related in other courses</small><div class="wrap">'+related.map(x=>btn('lesson',esc(lessonTitle(x)),x.id)).join('')+'</div></div>':'')+
- '</div>');
+ '</div>'+bottom);
  const heading=$('#inside > .line');
  $('.readingTitle').append(heading.querySelector('h2'));
- $('.readingNav').append(heading.querySelector('button'));
+ $('.readingTools').prepend(heading.querySelector('button'));
  heading.remove();
  const tools=$('.readingTools');
+ const more=tools.querySelector('details');
+ more.onmousedown=e=>{if(e.target.closest('summary'))e.preventDefault()};
+ more.onclick=e=>{if(e.target.closest('button,a')&&!e.target.closest('[data-do="smaller"],[data-do="larger"],[data-do="width"]'))more.open=false};
  for(const [key,label] of Object.entries({smaller:'Decrease text size',larger:'Increase text size',width:'Toggle reading width',highlight:'Highlight selected text'})){
    const control=tools.querySelector('[data-do="'+key+'"]');
    control.setAttribute('aria-label',label);control.title=label
