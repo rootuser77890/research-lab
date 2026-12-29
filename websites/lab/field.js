@@ -314,6 +314,13 @@ function upgradeGuides(data){
  for(const [j,id] of cyberUnits[0].ids.entries()){
   const c=data.cards.find(item=>item.id===id&&item.t===cyberId)
   if(!c)continue
+  if(id===linuxCard){
+   const current=fieldText(0)
+   const previous=current.replace('open the terminal in Study.','open Practice.')
+    .replace('Run this from the extracted folder. The simulator already provides work, so mkdir -p simply confirms that it exists.','In Ubuntu run this from the extracted folder. The browser simulator already provides work, so use cd work there without creating it first.')
+    .replace('Try the next block in Ubuntu or in the simulated terminal.','The next block is for Ubuntu only.')
+   if(c.studyAnswer===previous)c.studyAnswer=current
+  }
   if(id===linuxCard&&c.name==='Phase 01 · 01 — Navigate Linux evidence')c.name='Phase 01 · 01 — '+linuxTitle
   if(c.studyAnswer!==stockCyberAnswer(cyberExercises[id],cyberUnits[0].goal)&&!(id===linuxCard&&c.studyAnswer===fieldText(0,true)))continue
   c.studyAnswer=fieldText(j)
@@ -362,7 +369,8 @@ function fieldReader(c){
   if(n%2){
    const label=chunks[n-1].trim().split('\n').at(-1)
    const kind=['Map','Output','Bash','PowerShell'].includes(label)?label:'Example'
-   return '<div class="fieldCode"><div>'+esc(kind)+'<button type="button" data-copy>Copy</button></div><pre>'+esc(s.trimEnd().replace(/^\n/,''))+'</pre></div>'
+     const run=c.id===linuxCard&&kind==='Bash'?'<button type="button" data-try>Run in terminal</button>':''
+     return '<div class="fieldCode"><div>'+esc(kind)+run+'<button type="button" data-copy>Copy</button></div><pre>'+esc(s.trimEnd().replace(/^\n/,''))+'</pre></div>'
   }
   if(i>=0&&s.endsWith(fieldRefs[i]))return markdown(s.slice(0,-fieldRefs[i].length))+external(fieldRefs[i],'Read the original documentation')
   return markdown(s.replace(/^(Bash|PowerShell|Output|Map)\n$/m,(v,_,pos)=>pos+v.length===s.length?'':v))

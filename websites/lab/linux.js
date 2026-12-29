@@ -17,7 +17,7 @@ Keyboard → terminal → Bash
 ::
 Why does this distinction matter? Closing one terminal usually ends its shell session. It does not erase the file you were reading. Opening another session gives you a different working directory and shell variables, even when both windows belong to the same user.
 ## Choose your lab
-For a first pass, open Practice. The simulated terminal has a small sample filesystem and a fixed set of commands. It works without installing software. You can experiment with the incident without touching a real computer.
+For a first pass, open the terminal in Study. The simulated terminal has a small sample filesystem and a fixed set of commands. It works without installing software. You can experiment with the incident without touching a real computer.
 For the full exercises use Ubuntu with a regular user account. On the prepared Windows computer, finish the WSL setup first and open 05 - Ubuntu Lab. On another computer, extract the practice ZIP into your Linux home directory and open a terminal in the folder containing events.csv. PowerShell and Bash use different syntax. Run blocks labeled Bash in the Ubuntu terminal.
 ::Bash
 whoami
@@ -49,7 +49,7 @@ Linux presents a single directory tree beginning at /. A typical Ubuntu installa
 ::
 The path /home/learner/research-lab/phase-01/events.csv is absolute. It names the same location regardless of where you start. A relative path depends on the current directory. The shell expands the tilde in ~/research-lab to your home directory followed by research-lab. A home directory is different from the root of the filesystem.
 ## Walk down and back up
-In Ubuntu run this from the extracted folder. The browser simulator already provides work, so use cd work there without creating it first.
+Run this from the extracted folder. The simulator already provides work, so mkdir -p simply confirms that it exists.
 ::Bash
 mkdir -p work
 cd work
@@ -92,7 +92,7 @@ grep ',LAB01,' events.csv | cut -d, -f5 | sort | uniq -c
 Read one stage at a time. grep retains lines with the exact field pattern used in this simple file. cut -d, chooses comma as the delimiter and -f5 selects field five. sort puts identical event names next to one another. uniq -c combines only neighboring duplicates and prints their counts. Your terminal may use different spacing or ordering.
 The numbers add to eight. This gives a useful cross-check against the host filter. Two successful probes and one failed probe do not imply that users had service two thirds of the time. The checks are a small sample, and the intervals between them differ.
 ## Keep results separate from inputs
-The next block is for Ubuntu only. It creates a new temporary directory for the report. Leave the original CSV untouched. Inspect the printed location and keep using the same shell for this example.
+Try the next block in Ubuntu or in the simulated terminal. It creates a new temporary directory for the report. Leave the original CSV untouched. Inspect the printed location and keep using the same shell for this example.
 ::Bash
 report=$(mktemp -d)
 echo "$report"
@@ -147,6 +147,26 @@ const linuxTasks=[
 function linuxRun(line,state){
  const error=message=>{throw new Error(message)}
  if(!line.trim()||line.length>320)error('Enter a command of up to 320 characters.')
+ const previous=state.status??0
+ state.status=0
+ if(line==='echo $?')return String(previous)
+ if(line==='type cd')return 'cd is a shell builtin'
+ if(line==='type head')return 'head is /usr/bin/head'
+ if(line==='mkdir -p work'&&!state.work)return ''
+ if(line==='file events.csv'&&!state.work)return 'events.csv: CSV text'
+ if(line==='report=$(mktemp -d)'){state.report=new Map();return ''}
+ if(line==='echo "$report"')return state.report?'/tmp/lab-report':''
+ const redirect=line.match(/^([^>]+) (>>?) "\$report\/([\w-]+\.csv)"$/)
+ if(redirect){
+  if(!state.report)error('Create the temporary directory first with report=$(mktemp -d).')
+  const [,command,operator,name]=redirect
+  const output=linuxRun(command,state)
+  const rows=operator==='>>'?state.report.get(name)||[]:[]
+  const next=rows.concat(output?output.split('\n'):[])
+  if(next.length>500||state.report.size>=20&&!state.report.has(name))error('Simulation limit reached. Reset the lab to clear temporary files.')
+  state.report.set(name,next)
+  return ''
+ }
  const stages=line.split('|')
  if(stages.length>8)error('Use up to eight stages.')
  let rows=null
@@ -175,7 +195,9 @@ function linuxRun(line,state){
   if(rows===null){
    const file=args.pop()?.replace(/^\.\//,'')||''
    const prefix=state.work?'../':''
-   if(file===prefix+'events.csv')rows=linuxCSV.split('\n')
+   const reportFile=file.match(/^"\$report\/([\w-]+\.csv)"$/)
+   if(reportFile&&state.report?.has(reportFile[1]))rows=[...state.report.get(reportFile[1])]
+   else if(file===prefix+'events.csv')rows=linuxCSV.split('\n')
    else if(file===prefix+'demo.log')rows=['LAB01 health=503','LAB02 health=200']
    else error('Cannot find that file here. Try ls or '+prefix+'events.csv. Names are case-sensitive.')
   }
@@ -192,6 +214,7 @@ function linuxRun(line,state){
    if(args.length!==1||args[0].startsWith('-'))error('Use grep with a single literal word or field. Add -c to count.')
    const term=args[0].replace(/^(['"])(.*)\1$/,'$2')
    rows=rows.filter(s=>s.includes(term))
+   if(stages.at(-1)===part)state.status=rows.length?0:1
    if(count)rows=[String(rows.length)]
    continue
   }
@@ -225,9 +248,9 @@ const linuxReference=[
 ]
 
 function linuxWorkbook(c){
- const tabs=['Overview','Study','Demo','Practice','Resources','Assessment']
+ const tabs=[[0,'Overview'],[1,'Study'],[5,'Assessment']]
  return `<div class="linuxLab">
- <nav class="labTabs" aria-label="Module sections">${tabs.map((t,i)=>'<button data-section-tab="'+i+'" aria-pressed="'+(i===0)+'">'+t+'</button>').join('')}<button class="railToggle" aria-expanded="true">Tools</button></nav>
+ <nav class="labTabs" aria-label="Module sections">${tabs.map(([i,t])=>'<button data-section-tab="'+i+'" aria-pressed="'+(i===0)+'">'+t+'</button>').join('')}<button class="railToggle" aria-controls="linuxTerminal" aria-expanded="false">Terminal</button></nav><div class="notesSlot"></div>
  <div class="labGrid"><div class="labPages">
  <section data-pane="0">
  <div class="linuxCover"><small>01 / OPERATING SYSTEMS</small><h2>Which event happened first?</h2><p>A file changed. An application failed. The alert arrived late. Use Linux to reconstruct the sequence from nine records.</p>
@@ -235,36 +258,39 @@ function linuxWorkbook(c){
  <button data-start="1">Start reading →</button><button data-start="3">Try the terminal</button></div>
  <h3>Choose your starting point</h3>
  <div class="labSteps">${[['01','Understand the shell','Learn paths, files, pipes and output redirection.',1],['02','Compare two clocks','Reorder a timeline and inspect the conflicting evidence.',2],['03','Build your own pipeline','Solve six terminal exercises with immediate feedback.',3],['04','Defend your finding','Check your understanding and write a short report.',5]].map(([n,title,desc,t])=>'<button data-start="'+t+'"><b>'+n+'</b><span><strong>'+title+'</strong>'+desc+'</span>→</button>').join('')}</div>
- <p>No previous Linux experience required. Browser practice works without installation. For real commands, follow the Ubuntu setup in Tools.</p></section>
- <section data-pane="1" hidden><div class="studySlot"></div><button data-start="2">Continue to the demo →</button></section>
- <section data-pane="2" hidden><small>WORKED EXAMPLE</small><h3>One log, two timelines</h3><p>Start in file order. Locate Modified and Error. Choose Event time, then Arrival time. Watch how their relative positions change. LAB02 is excluded here.</p>
+ <p>No previous Linux experience required. Browser practice works without installation. For real commands, follow the Ubuntu setup in Study.</p></section>
+ <section data-pane="1" hidden>
+ <details class="studyIndex"><summary>In this lesson</summary><div></div></details>
+ <div class="studySlot"></div>
+ <section class="liveTimeline"><small>WORKED EXAMPLE</small><h3>One log, two timelines</h3><p>Start in file order. Locate Modified and Error. Choose Event time, then Arrival time. Watch how their relative positions change. LAB02 is excluded here.</p>
  <div data-widget="0">${fieldWidget(0)}</div>
- <div class="fieldCode"><div>Bash<button data-copy>Copy</button></div><pre>${esc(linuxTasks[3][2])}</pre></div>
+ <div class="fieldCode"><div>Bash<button data-try>Run in terminal</button><button data-copy>Copy</button></div><pre>${esc(linuxTasks[3][2])}</pre></div>
  <p>Read the pipeline from left to right. The first stage keeps eight LAB01 rows. The second orders them using field one. The final stage displays both clocks alongside each label.</p>
  <details><summary>Why does the order reverse?</summary><p>The modification occurred at 09:03:50, before the 09:04:15 error. Its record arrived at 09:05:10, after the 09:04:16 error record. Arrival order answers a different question. A delay alone does not establish a cause.</p></details>
- <button data-start="3">Reproduce it in Practice →</button></section>
- <section data-pane="3" hidden><div class="taskPrompt" aria-live="polite"></div>
- <div class="shellBox"><div><strong>Ubuntu · simulation</strong><button data-clear>Clear</button><button data-reset>Reset lab</button></div>
- <pre class="shellOutput" aria-live="polite">Type help or run the first command. No access to your device.</pre>
- <form class="shellLine"><label for="shellInput">$</label><input id="shellInput" maxlength="320" aria-label="Practice command" autocomplete="off" autocapitalize="off" spellcheck="false"><button>Run ↵</button></form></div>
- <p class="shellFeedback" role="status"></p><details><summary>Command reference · insert an example</summary>
- ${linuxReference.map(([cmd,why],n)=>'<button data-insert="'+n+'"><code>'+esc(cmd)+'</code> '+why+'</button>').join('')}</details>
- <p>Only the listed commands and guided pipelines are simulated. No programs run on your device. Progress in this terminal lasts until you close the lesson.</p></section>
- <section data-pane="4" hidden><small>FIELD KIT</small><h3>Study materials</h3><p>Use the header’s Study PDF for the complete guide. Download the kit to repeat the investigation on your own machine.</p>
+<button data-start="3">Try it in the terminal →</button></section>
+ <section class="materials"><small>FIELD KIT</small><h3>Study materials</h3><p>Use the header’s Study PDF for the complete guide. Download the kit to repeat the investigation on your own machine.</p>
  <div class="resourceList"><a href="labs/practice.zip" download>Practice kit · ZIP ↓</a><a href="labs/events.csv" download>Original incident records · CSV ↓</a>${external('labs/case.html','Interactive incident report')}${external('https://ubuntu.com/tutorials/command-line-for-beginners','Ubuntu · beginner tutorial')}${external('https://www.gnu.org/software/bash/manual/html_node/Pipelines.html','Bash · pipelines')}${external('https://www.gnu.org/software/bash/manual/html_node/Redirections.html','Bash · redirection')}${external(fieldRefs[0],'GNU · sorting records')}</div>
  <h3>Command reference</h3>${fieldTable(['Bash','Purpose'],linuxReference)}
- <h3>From simulation to Ubuntu</h3><p>Extract the kit into your Linux home directory. Open a terminal there. Confirm that pwd points to that folder and ls shows events.csv. On the prepared Windows PC, use 05 - Ubuntu Lab after finishing Ubuntu setup. Do not paste Bash commands at a PowerShell prompt.</p>
+ <h3>From simulation to Ubuntu</h3><p>${esc(cyberTools.linux[2])}</p>${external(cyberTools.linux[1],'Microsoft WSL guide')}<p>Extract the kit into your Linux home directory. Open a terminal there. Confirm that pwd points to that folder and ls shows events.csv. On the prepared Windows PC, use 05 - Ubuntu Lab after finishing Ubuntu setup. Do not paste Bash commands at a PowerShell prompt.</p>
  <details><summary>Show the original nine records</summary><pre>${esc(linuxCSV)}</pre></details></section>
+
+ <button data-start="5">Continue to assessment →</button></section>
  <section data-pane="5" hidden><small>KNOWLEDGE CHECK</small><h3>Can you explain your result?</h3>
  <form class="linuxExam">${linuxExam.map(([q,options],i)=>'<fieldset><legend>'+esc(q)+'</legend>'+options.map((a,j)=>'<label><input type="radio" required name="item'+i+'" value="'+j+'"> '+esc(a)+'</label>').join('')+'<output></output></fieldset>').join('')}<button>Check answers</button><output aria-live="polite"></output></form>
- <h3>Practical assessment</h3><p>Repeat the investigation in Practice without hints. In Notes, write your command, the two timestamps you compared, your finding and one limitation. Give yourself one point for each item a second learner could verify.</p>
+ <h3>Practical assessment</h3><p>Repeat the investigation in Study without hints. In Notes, write your command, the two timestamps you compared, your finding and one limitation. Give yourself one point for each item a second learner could verify.</p>
  <details><summary>Example report</summary><p>I used grep to select LAB01 in events.csv, then sorted by EventUTC. Modified occurred at 09:03:50 and Error at 09:04:15. The change came 25 seconds earlier. The log does not identify which configuration value was incorrect.</p></details>
  <p>This practice check is separate from the phase score. Use Mark as studied when you are ready.</p></section>
- </div><div class="labRail"><small>WORKSPACE</small><button data-start="3">›_ &nbsp; Practice terminal</button>
- <details><summary>Ubuntu & Bash setup</summary><p>${esc(cyberTools.linux[2])}</p>${external(cyberTools.linux[1],'Microsoft WSL guide')}</details>
- <a href="labs/events.csv" download>events.csv ↓</a><a href="labs/practice.zip" download>Lab kit ↓</a>
- <button data-start="4">Command reference →</button><div class="notesSlot"></div>
- <small>INVESTIGATION</small><p>Which timestamp represents the event, and which one represents its arrival?</p></div></div></div>`
+ </div>
+ <div class="terminalDock" id="linuxTerminal" hidden>
+
+ <div class="shellBox"><div><strong>Bash · simulation</strong><button data-clear>Clear</button><button data-reset>Reset lab</button></div>
+ <pre class="shellOutput" aria-live="polite">Type help or run the first command. No access to your device.</pre>
+ <form class="shellLine"><label for="shellInput">$</label><input id="shellInput" maxlength="320" aria-label="Practice command" autocomplete="off" autocapitalize="off" spellcheck="false"><button>Run ↵</button></form></div>
+ <div class="dockExtras"><p class="shellFeedback" role="status"></p><div class="taskPrompt" aria-live="polite"></div><details><summary>Command reference · insert an example</summary>
+ ${linuxReference.map(([cmd,why],n)=>'<button data-insert="'+n+'"><code>'+esc(cmd)+'</code> '+why+'</button>').join('')}</details>
+ <p>Only the listed commands and guided pipelines are simulated. No programs run on your device. Progress in this terminal lasts until you close the lesson.</p></div>
+
+ </div></div></div>`
 }
 function mountLinux(c){
  const root=$('.focus'),body=$('.lessonBody'),notes=$('.annotations')
@@ -274,24 +300,44 @@ function mountLinux(c){
  const lab=root.querySelector('.linuxLab'),one=s=>lab.querySelector(s)
  one('.studySlot').append(body)
  one('.notesSlot').append(notes)
- const toggle=one('.railToggle')
- function rail(open){
-  lab.classList.toggle('noRail',!open)
-  toggle.setAttribute('aria-expanded',String(open))
-  toggle.textContent=open?'Hide tools':'Tools'
+ for(const child of [...root.children]){
+  if(child!==lab&&child.id!=='clipHint')one('.materials').append(child)
  }
- rail(!window.matchMedia('(max-width: 860px)').matches)
- $('.readingTools [data-do="journal"]').onclick=()=>rail(true)
- $('.readingTools [data-do="highlight"]').onclick=()=>rail(true)
+ const toggle=one('.railToggle'),dock=one('.terminalDock'),pages=one('.labPages')
  const input=one('#shellInput'),history=one('.shellOutput'),feedback=one('.shellFeedback')
  const state={work:false}
- let task=0
- function pane(n){
-  lab.querySelectorAll('[data-pane]').forEach(p=>p.hidden=+p.dataset.pane!==n)
-  lab.querySelectorAll('[data-section-tab]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.sectionTab===n)))
-  if(window.matchMedia('(max-width: 860px)').matches)rail(false)
-  modal.scrollTop=0
+ let task=0,active=0,readingOffset=0
+ let visible=localStorage.getItem('linuxTerminal')!=='hidden'
+ function terminal(open,remember=false){
+  if(remember){
+   visible=open
+   localStorage.setItem('linuxTerminal',open?'shown':'hidden')
+  }
+  const anchor=[...body.querySelectorAll('h3,p,pre')].find(el=>el.getBoundingClientRect().bottom>pages.getBoundingClientRect().top)
+  const before=anchor?.getBoundingClientRect().top
+  dock.hidden=!open
+  lab.classList.toggle('hasTerminal',open)
+  toggle.setAttribute('aria-expanded',String(open))
+  toggle.textContent=open?'Hide terminal':'Terminal'
+  if(anchor)pages.scrollTop+=anchor.getBoundingClientRect().top-before
  }
+ function pane(n){
+  if(active===1)readingOffset=pages.scrollTop
+  active=n===0||n===5?n:1
+  lab.querySelectorAll('[data-pane]').forEach(p=>p.hidden=+p.dataset.pane!==active)
+  lab.querySelectorAll('[data-section-tab]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.sectionTab===active)))
+  terminal(active===1&&(n===3||visible),n===3)
+  pages.scrollTop=active===1?readingOffset:0
+  if(n===2)one('.liveTimeline').scrollIntoView({block:'start'})
+  if(n===3)input.focus({preventScroll:true})
+ }
+ function jump(index){
+  const target=body.querySelectorAll('h3')[index]
+  one('.studyIndex').open=false
+  if(target)pages.scrollTop+=target.getBoundingClientRect().top-pages.getBoundingClientRect().top-10
+ }
+ one('.studyIndex div').innerHTML=[...body.querySelectorAll('h3')].map((h,i)=>'<button data-jump="'+i+'">'+esc(h.textContent)+'</button>').join('')+'<button data-start="2">Timeline and resources</button>'
+ pane(1)
  function promptTask(){
   const item=linuxTasks[task]
   one('.taskPrompt').innerHTML=item?'<small>EXERCISE '+(task+1)+' / 6</small><h3>'+item[0]+'</h3><p>'+item[1]+'</p><details><summary>Show hint</summary><code>'+esc(item[2])+'</code><button data-hint>Insert command</button></details>':'<h3>All six exercises complete</h3><button data-start="5">Take assessment →</button>'
@@ -301,7 +347,12 @@ function mountLinux(c){
   const b=e.target.closest('button')
   if(!b)return
   const d=b.dataset
-  if(b===toggle){rail(lab.classList.contains('noRail'));modal.scrollTop=0}
+  if(b===toggle){if(active!==1)pane(3);else terminal(dock.hidden,true)}
+  if(d.jump!==undefined)jump(+d.jump)
+  if(d.try!==undefined){
+   terminal(true,true)
+   for(const cmd of b.closest('.fieldCode').querySelector('pre').textContent.split('\n').filter(Boolean))if(!run(cmd))break
+  }
   if(d.start!==undefined||d.sectionTab!==undefined)pane(Number(d.start??d.sectionTab))
   if(d.insert!==undefined||d.hint!==undefined){
    input.value=d.hint!==undefined?linuxTasks[task][2]:linuxReference[d.insert][0]
@@ -309,12 +360,10 @@ function mountLinux(c){
   }
   if(d.clear!==undefined)history.textContent=''
   if(d.reset!==undefined){
-   state.work=false;task=0;input.value='';history.textContent='Lab reset.';feedback.textContent='';promptTask()
+   state.work=false;state.report=null;state.status=0;task=0;input.value='';history.textContent='Lab reset.';feedback.textContent='';promptTask()
   }
  }
- one('.shellLine').onsubmit=e=>{
-  e.preventDefault()
-  const cmd=input.value.trim()
+ function run(cmd){
   if(!cmd)return
   history.textContent+='\n$ '+cmd+'\n'
   try{
@@ -324,9 +373,14 @@ function mountLinux(c){
     feedback.textContent='Correct. '+linuxTasks[task][3];task++;promptTask()
    }else feedback.textContent=cmd.startsWith('cd ')?'Now in '+linuxRun('pwd',state):task===linuxTasks.length?'All tasks solved.':'Compare your output with the exercise above.'
    input.value=''
-  }catch(err){feedback.textContent=err.message;input.select()}
+  }catch(err){state.status=2;feedback.textContent=err.message;history.textContent+=err.message;history.scrollTop=history.scrollHeight;return false}
   history.textContent=history.textContent.slice(-12000)
-  history.scrollTop=history.scrollHeight;input.focus()
+  history.scrollTop=history.scrollHeight;return true
+ }
+ one('.shellLine').onsubmit=e=>{
+  e.preventDefault()
+  run(input.value.trim())
+  input.focus({preventScroll:true})
  }
  one('.linuxExam').onsubmit=e=>{
   e.preventDefault()

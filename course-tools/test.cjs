@@ -55,6 +55,21 @@ assert.throws(()=>linuxRun('unknown',sim))
 linuxRun('cd work',sim)
 assert.equal(linuxRun('wc -l ../events.csv',sim),'10')
 assert.equal(linuxCSV,fixture)
+assert.equal((linuxWorkbook(first).match(/data-section-tab=/g)||[]).length,3)
+assert.match(lessonContent(first),/Run in terminal/)
+const guided={work:false},lines=[]
+const blocks=first.studyAnswer.split(labFence)
+for(let n=1;n<blocks.length;n+=2){
+ if(blocks[n-1].trim().endsWith('Bash')){
+  for(const cmd of blocks[n].trim().split(String.fromCharCode(10))){
+   lines.push([cmd,linuxRun(cmd,guided)])
+  }
+ }
+}
+assert.equal(guided.report.get('lab01.csv').length,8)
+assert.equal(guided.report.get('with-header.csv').length,9)
+assert.equal(lines.find(([cmd])=>cmd==='echo $?')[1],'1')
+console.log('Simulated',lines.length,'commands from the study guide')
 assert.match(fieldWidget(1,'000'),/000 · ----------/)
 console.log('Verified 84 lessons, PDFs, phase pages, migration and archive isolation')
 `,context)

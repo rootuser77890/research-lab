@@ -65,3 +65,46 @@
 .shellBox>div,.shellLine{padding:8px}
 .shellBox button{padding:7px}
 }
+/* The reading column and the terminal own independent scroll regions. */
+#modal:has(.linuxFocus){overflow:hidden}
+#modal #inside:has(.linuxFocus){height:100%;display:flex;flex-direction:column}
+#modal .focus.linuxFocus{max-width:1440px;min-height:0;flex:1;display:flex;flex-direction:column;gap:0;padding:0 20px 10px}
+#modal .focus.linuxFocus.wide{max-width:none}
+.linuxLab{min-height:0;display:flex;flex:1;flex-direction:column}
+.linuxLab .labTabs{flex:none;padding:7px 0;margin:0 0 8px}
+.linuxLab .labGrid{min-height:0;flex:1;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:18px;align-items:stretch}
+.linuxLab.hasTerminal .labGrid{grid-template-columns:minmax(0,1.35fr) minmax(345px,1fr)}
+.linuxLab .labPages,.dockExtras{min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:0 12px 30px 2px}
+.labPages>[data-pane]{max-width:810px;margin:auto}
+.wide .labPages>[data-pane]{max-width:none}
+.notesSlot{max-height:30dvh;overflow:auto}
+.notesSlot .annotations:not([open]){display:none}
+.studyIndex div{display:grid;gap:3px;margin-top:8px}
+.studyIndex button{text-align:left;justify-content:flex-start}
+.terminalDock{min-width:0;min-height:0;display:grid;grid-template-rows:minmax(0,58%) minmax(0,1fr);gap:12px}
+.terminalDock .shellBox{display:flex;flex-direction:column;min-height:0;margin:0}
+.terminalDock .shellBox>div,.terminalDock .shellLine{flex:none;gap:6px;padding:8px}
+.terminalDock .shellOutput{flex:1;min-height:0;max-height:none;overflow:auto;padding:12px}
+.terminalDock .shellFeedback{margin:0}
+.terminalDock .taskPrompt h3{margin:5px 0}
+.terminalDock .taskPrompt p{margin:4px 0}
+.terminalDock .taskPrompt code{white-space:pre-wrap;overflow-wrap:anywhere}
+.linuxLab .fieldCode [data-try]{margin-left:auto;background:#aaf1d1;color:#103733}
+.linuxLab .railToggle[aria-expanded=true]{background:var(--tint);border-color:var(--green)}
+@media(max-width:860px){
+ #modal .focus.linuxFocus{padding:0 9px 5px}
+ .linuxLab.hasTerminal .labGrid{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,43%);gap:6px}
+ .linuxLab .labTabs{flex-wrap:nowrap;gap:1px}
+ .labTabs button{padding:7px 5px;font-size:12px}
+ .linuxLab .labPages{padding-right:4px}
+ .terminalDock{display:block;overflow:auto;overscroll-behavior:contain}
+ .terminalDock .shellBox{height:100%;min-height:128px}
+ .terminalDock .dockExtras{padding:8px 4px;overflow:visible}
+ .terminalDock .shellBox button{font-size:12px;padding:5px 7px}
+ .terminalDock .shellOutput{padding:7px;font-size:13px}
+}
+@media(max-height:500px){
+ #modal:has(.linuxFocus){overflow:auto}
+ #modal #inside:has(.linuxFocus){height:auto;min-height:100%}
+ .linuxLab .labGrid{flex:none;height:80dvh;min-height:360px}
+}
