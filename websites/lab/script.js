@@ -141,10 +141,12 @@ function attachChat(id){
    return ()=>reopenPhase(phase.id);
  });
 }
-function lessonList(items){
- return items.length?'<div class="lessonLinks">'+items.map((c,j)=>{
- const title=`<span class="lessonNumber">${padded(j+1)}</span><b>${esc(lessonTitle(c))}${c.stage==='Review'?' <em>Review</em>':c.studied?' <em>✓ Studied</em>':c.opened?' <em>Learning</em>':''}</b>`;
- return '<div class="lessonItem">'+btn('lesson',title,c.id,'lessonName')+lessonTools(c,true)+'</div>';
+function lessonList(items,allItems=items){
+ return items.length?'<div class="lessonLinks">'+items.map(c=>{
+  const number=padded(allItems.indexOf(c)+1),name=lessonTitle(c);
+  const status=c.stage==='Review'?'Review':c.studied?'✓ Studied':c.opened?'Learning':'Not started';
+  const title=`<span class="lessonMeta">${phaseSymbol(name)} Lesson ${number}<em>${status}</em></span><b>${esc(name)}</b>`;
+  return '<article class="lessonItem">'+btn('lesson',title,c.id,'lessonName')+lessonTools(c,true)+'</article>';
  }).join('')+'</div>':'<p class="hint">Only the phase overview is available so far.</p>';
 }
 function linkLessons(id){
@@ -345,7 +347,7 @@ function phasePage(id,q){
     ${cyberPanel(t,p)}
     <article class="card phasePanel">
     <nav><h2>Lessons · ${shown.length}</h2>${btn('addLesson','＋ Add lesson',p.id,'primary')}</nav>
-    ${q&&!shown.length?'<p>No matching lessons.</p>':lessonList(shown)}
+    ${q&&!shown.length?'<p>No matching lessons.</p>':lessonList(shown,items)}
     <div class="row">
     ${items.length?btn('editAnswers','Edit lesson answers',p.id)+btn('linkLessons','Edit lesson chats',p.id):btn('importLessons','Import lessons',p.id)}
     ${btn('assess','Assessment · '+assessmentLabel(p),p.id)}

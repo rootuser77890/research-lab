@@ -275,13 +275,17 @@ aside{background:radial-gradient(ellipse 125% 50% at 0 0,#16756888,transparent),
 .phaseActions{padding:6px 12px}
 .phaseActions button{width:100%;justify-content:space-between;padding:7px 10px;color:var(--muted);font-size:13px}
 .phaseActions b{padding:4px 10px;font-weight:600}
-.lessonLinks{gap:12px;margin:18px 0}
-.lessonItem{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border:1px solid var(--line);padding:15px;background:linear-gradient(115deg,var(--wash),transparent 52%)}
-.lessonItem>.lessonName,.lessonItem>button,.reader .lessonItem>.lessonName,.reader .lessonItem>button{display:flex;flex:1 1 270px;align-items:center;gap:13px;border:0;padding:0;text-align:left;min-width:0;font-size:16px;line-height:1.35}
-.lessonItem b{font-weight:600}
-.lessonItem .lessonNumber{display:grid;place-items:center;background:var(--wash);color:var(--green);width:40px;height:42px;border-radius:12px;flex:none;font:600 18px Georgia,serif}
-.lessonItem em{display:block;color:var(--green);font:600 12px/1.6 "Segoe UI",sans-serif}
-.lessonItem .lessonTools{margin:0;gap:6px}
+.lessonLinks{grid-template-columns:repeat(auto-fill,minmax(min(100%,315px),1fr));gap:14px;margin:16px 0}
+.lessonItem{display:flex;flex-direction:column;gap:16px;min-width:0;border:1px solid var(--line);padding:17px;background:linear-gradient(132deg,var(--wash),transparent 65%),var(--surface,white)}
+.lessonItem:nth-child(3n+2){--accent:#8274cd}
+.lessonItem:nth-child(3n){--accent:#c47d43}
+.lessonLinks .lessonItem button.lessonName{flex:1;align-items:stretch;flex-direction:column;gap:14px;border:0;padding:0;text-align:left;white-space:normal;min-width:0;border-radius:8px}
+.lessonItem b{font:600 19px/1.28 Georgia,serif;overflow-wrap:anywhere}
+.lessonItem .lessonMeta{display:flex;align-items:center;gap:8px;letter-spacing:.07em;text-transform:uppercase;font:650 11px/1.4 "Segoe UI",sans-serif}
+.lessonMeta svg{width:32px;height:32px;padding:6px;border-radius:10px;background:var(--wash);color:var(--green);fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+.lessonItem em{margin-left:auto;background:var(--wash);border-radius:20px;padding:4px 9px;color:var(--green);letter-spacing:normal;text-transform:none;font:600 12px/1.4 "Segoe UI",sans-serif}
+.lessonItem .lessonTools{margin:0;gap:6px;padding-top:12px;border-top:1px solid var(--line)}
+.lessonItem .lessonTools :is(button,a){flex:1 0 auto}
 .lessonItem .lessonTools :is(button,a){display:inline-flex;align-items:center;justify-content:center;min-height:38px;line-height:1.2;padding:8px 11px;font-size:13px;text-align:center}
 .lessonItem .lessonTools button:first-child{background:var(--green);color:var(--paper);border-color:transparent}
 .lessonItem .lessonTools :is(button,a):hover{box-shadow:0 0 0 2px var(--green)}
@@ -320,7 +324,6 @@ dialog:has(.focus){width:100%;height:100dvh;max-height:100dvh;max-width:none;bor
 #quiz label{display:flex;flex-direction:row;align-items:center;padding:8px;cursor:pointer}
 #quiz input{width:auto;flex:none}
 .feedback:not(:empty),#quiz output{display:block;color:var(--green);padding:10px}
-.lessonLinks .lessonItem button.lessonName{border:0;padding:4px;text-align:left;white-space:normal}
 @media(max-width:860px){
  #page>.heading,.phasePage>h1{padding:18px;min-height:auto}
  #page>.heading::before,.phasePage>h1::before{opacity:.13;height:100%}
