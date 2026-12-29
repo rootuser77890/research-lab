@@ -32,6 +32,7 @@ function typeset(text){
  .replace(/\blog_(\w+)/g,'log<sub>$1</sub>').replace(/\^(-?\d+(?:\.\d+)?|[a-zA-Z]\b|\([^()]+\))/g,'<sup>$1</sup>').replace(/sqrt\((\w+)\)/g,'√($1)')
 }
 function lessonContent(c){
+ if(cyberExercises[c.id])return fieldReader(c)
  const math=/math/i.test(by(c.t).name);
  return (c.studyAnswer||c.body||'').split('```').map((part,i)=>{
  if(i%2)return '<pre>'+esc(part)+'</pre>';
@@ -66,7 +67,7 @@ function lessonReader(id){
    action('studied',c.studied?'Studied · Undo':'Mark as studied')+'</div></div></div>';
  show(lessonTitle(c),bar+'<div class="reader focus">'+
  '<div id="clipHint" role="status"></div>'+(c.summary?'<details><summary>TL;DR</summary>'+c.summary.map(x=>'<p>'+inline(x)+'</p>').join('')+'</details>':'')+
- '<div class="lessonBody">'+lessonContent(c)+'</div>'+cyberLab(c)+
+ fieldPanel(c)+'<div class="lessonBody">'+lessonContent(c)+'</div>'+fieldCheck(c)+cyberLab(c)+
  '<details class="annotations"><summary>My notes & highlights</summary><label>Personal notes<textarea id="journal">'+esc(c.journal)+'</textarea></label><div id="clips"></div></details>'+
  (related.length?'<div><small>Related in other courses</small><div class="wrap">'+related.map(x=>btn('lesson',esc(lessonTitle(x)),x.id)).join('')+'</div></div>':'')+
  '</div>');

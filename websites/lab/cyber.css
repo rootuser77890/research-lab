@@ -4,3 +4,29 @@
 .cyberGuide a {color:inherit;text-underline-offset:3px}
 .cyberGuide a.primary {background:#13645d;color:white;padding:.55rem .9rem;border-radius:10px;text-decoration:none}
 .lessonBody pre {white-space:pre-wrap;overflow-wrap:anywhere;tab-size:4}
+.fieldPanel{min-width:0;border:1px solid var(--line);border-radius:16px;padding:14px;background:linear-gradient(130deg,#239e9012,#559ad308);font:500 15px/1.45 "Segoe UI",sans-serif}
+.fieldTop,.fieldCode>div,.modes,.fieldNav{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.fieldTop strong,.fieldPanel>strong{letter-spacing:.13em;color:var(--green);font-size:12px;margin-right:auto}
+.fieldTop a,.fieldPanel a{color:var(--green);font-weight:600}
+.fieldPanel details{border:1px solid var(--line);background:var(--surface,#fff);border-radius:10px;padding:9px 12px;margin:9px 0 0}
+.fieldPanel summary{cursor:pointer;font-weight:600}
+.fieldPanel .sim{border-color:#33978788;color:var(--green)}
+.fieldPanel [data-widget]{color:var(--ink);font-size:14px}
+.focus .fieldPanel button,.focus .fieldCode button{font:600 14px/1.35 "Segoe UI",sans-serif;border:1px solid var(--line);padding:7px 10px;text-decoration:none;margin:3px 3px 3px 0}
+.focus .fieldPanel button[aria-pressed=true]{background:#126154;color:white}
+.fieldPanel output{display:block;color:var(--green);margin-top:8px;font-weight:600}
+.fieldScroll{overflow:auto;margin-block:12px}
+.fieldScroll table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+.fieldScroll :is(th,td){text-align:left;padding:6px;border-bottom:1px solid var(--line);white-space:nowrap}
+.fieldScroll tr:nth-child(even){background:#459f9b10}
+.perms>div{display:flex;flex-wrap:wrap;align-items:center}
+.perms strong{min-width:68px}
+.perms+output{font:600 18px monospace}
+.focus .fieldText h3{margin:1.55em 0 .45em;letter-spacing:-.02em}
+.fieldText h3:first-child{margin-top:0}
+.fieldText>p{margin-bottom:.75em}
+.fieldCode{border-radius:13px;overflow:hidden;background:#10292e;margin:16px 0;color:#d9fff4}
+.fieldCode>div{padding:5px 14px;background:#1c4047;justify-content:space-between;font:600 13px "Segoe UI",sans-serif;letter-spacing:.06em}
+.focus .fieldCode button{color:white;border-color:#ffffff40;padding:4px 10px}
+.focus .fieldCode pre{background:none;color:inherit;margin:0;padding:14px;line-height:1.48}
+@media(max-width:520px){.fieldPanel{padding:10px}.fieldTop strong{width:100%}.focus .fieldPanel button{padding:7px;font-size:13px}.fieldPanel details{padding:8px}.perms strong{width:100%}}

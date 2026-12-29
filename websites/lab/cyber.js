@@ -132,7 +132,13 @@ for(const row of cyberSource.split('\n')){
   cyberExercises[id]={title,tools:tools.split(','),concept,demo:demo.replaceAll('~','\n').replaceAll('¦','|'),challenge,result,question,choices}
  }
 }
+function stockCyberAnswer(x,goal){
+ const fence=labFence
+ const setup=x.tools.map(k=>cyberTools[k][0]+' — '+cyberTools[k][2]).join('\n')
+ return ['## How it works',x.concept,'## Lab setup',setup,'## Guided practice',fence,x.demo,fence,'## Your investigation',x.challenge,'## Evidence to save','Record your observation and one limitation. '+goal,'## Check your reasoning',x.result].join('\n')
+}
 function hydrateCyber(data){
+ if(data.topics.some(t=>t.id===cyberId))return upgradeGuides(data)
  const old=data.topics.find(t=>/^cybersecurity study$/i.test(t.name.trim())&&t.phases?.length)
  if(!old||data.topics.some(t=>t.id===cyberId))return
  const t={id:cyberId,name:'Cybersecurity Study · Practical',s:old.s,tags:[],archiveId:old.id,phases:[]}
@@ -141,9 +147,8 @@ function hydrateCyber(data){
   const n=cyberPad(i+1), phase={id:'cyber-'+n,name,body:path+'\n'+goal}
   t.phases.push(phase)
   ids.forEach((id,j)=>{
-   const m=cyberPad(j+1),x=cyberExercises[id],fence=String.fromCharCode(96).repeat(3)
-   const setup=x.tools.map(k=>cyberTools[k][0]+' — '+cyberTools[k][2]).join('\n')
-   const studyAnswer=['## How it works',x.concept,'## Lab setup',setup,'## Guided practice',fence,x.demo,fence,'## Your investigation',x.challenge,'## Evidence to save','Record your observation and one limitation. '+goal,'## Check your reasoning',x.result].join('\n')
+   const m=cyberPad(j+1),x=cyberExercises[id]
+   const studyAnswer=i===0?fieldText(j):stockCyberAnswer(x,goal)
    data.cards.push({id,t:t.id,lessonPhase:phase.id,kind:'note',name:'Phase '+n+' · '+m+' — '+x.title,body:x.concept,studyAnswer,tags:['phase'+n,'lesson'+m]})
   })
  })

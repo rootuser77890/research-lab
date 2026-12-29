@@ -3,7 +3,7 @@ process.chdir(require('node:path').join(__dirname,'../websites/lab'))
 const old={subjects:[{id:'s',name:'Lab',color:1}],topics:[{id:'original',s:'s',name:'Cybersecurity Study',tags:[],phases:Array.from({length:18},(_,i)=>({id:'p'+i,name:'Legacy '+i}))}],cards:[{id:'first',t:'original',name:'History',kind:'note',lessonPhase:'p0',tags:[],studied:true,journal:'keep'}],edges:[],positions:{}}
 const nodes={},document={documentElement:{dataset:{}},addEventListener(){},querySelectorAll(){return []},querySelector(q){return nodes[q]??={value:'',classList:{toggle(){},add(){},remove(){}},setAttribute(){},addEventListener(){},style:{},showModal(){},close(){}}}}
 const context=vm.createContext({document,window:{jspdf:require('./../websites/lab/jspdf.umd.min.js'),addEventListener(){},scrollTo(){}},location:{hash:'#topic/cyber-practical'},history:{},localStorage:{getItem:k=>k==='research-v1'?JSON.stringify(old):null},console,assert,old,URL,setTimeout,clearTimeout})
-for(const file of ['cyber','study','script']) vm.runInContext(fs.readFileSync(file+'.js','utf8'),context,{filename:file})
+for(const file of ['cyber','field','study','script']) vm.runInContext(fs.readFileSync(file+'.js','utf8'),context,{filename:file})
 vm.runInContext(`
 assert.match($('#page').innerHTML,/Reference archive/)
 hydrateCyber(db)
@@ -22,12 +22,27 @@ for(const phase of by(cyberId).phases){
   const x=cyberExercises[c.id]
   assert.equal(new Set(x.choices).size,3)
   assert.ok(x.choices.every(Boolean))
-  assert.match(lessonContent(c),/Guided practice/)
+  assert.match(lessonContent(c),phase.id==='cyber-01'?/Worked answer/:/Guided practice/)
+  assert.match(fieldPanel(c),/LAB TOOLS/)
+  assert.match(fieldCheck(c),/QUICK CHECK/)
+  if(phase.id==='cyber-01'){
+    assert.ok(c.studyAnswer.split(/ +/).length>400)
+    assert.match(fieldPanel(c),/Try in browser/)
+    assert.ok(!/^::/m.test(c.studyAnswer))
+  }
   assert.match(cyberLab(c),/practice.zip/)
   assert.ok(makeStudyPDF(c,c.studyAnswer).output().startsWith('%PDF'))
  }
 }
-console.log('Verified 84 lessons, PDFs, phase pages, quiz forms and archive isolation')
+const first=by('cyber-01-01'), second=by('cyber-01-02')
+first.studyAnswer=stockCyberAnswer(cyberExercises[first.id],cyberUnits[0].goal)
+first.journal='retain';second.studyAnswer='personal edit'
+hydrateCyber(db)
+assert.equal(first.studyAnswer,fieldText(0))
+assert.equal(first.journal,'retain')
+assert.equal(second.studyAnswer,'personal edit')
+assert.match(fieldWidget(1,'000'),/000 · ----------/)
+console.log('Verified 84 lessons, PDFs, phase pages, migration and archive isolation')
 `,context)
 const p=fs.readFileSync('labs/dns.pcap')
 let offset=24
