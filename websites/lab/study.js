@@ -91,7 +91,7 @@ function lessonReader(id){
  const box=$('#journal');
  box.oninput=()=>{c.journal=box.value;queueStudySave()};
  drawClips(c);readerSize();
- if(id===linuxCard){mountLinux(c);modal.onscroll=null;modal.scrollTop=0;return}
+ if(systemIndex(c)>=0){mountLinux(c);modal.onscroll=null;modal.scrollTop=0;return}
  const key='offset-'+id;
  modal.scrollTop=Number(localStorage.getItem(key))||0;
  modal.onscroll=()=>{if(box.isConnected&&modal.open)localStorage.setItem(key,modal.scrollTop)};

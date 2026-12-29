@@ -3,7 +3,7 @@ process.chdir(require('node:path').join(__dirname,'../websites/lab'))
 const old={subjects:[{id:'s',name:'Lab',color:1}],topics:[{id:'original',s:'s',name:'Cybersecurity Study',tags:[],phases:Array.from({length:18},(_,i)=>({id:'p'+i,name:'Legacy '+i}))}],cards:[{id:'first',t:'original',name:'History',kind:'note',lessonPhase:'p0',tags:[],studied:true,journal:'keep'}],edges:[],positions:{}}
 const nodes={},document={documentElement:{dataset:{}},addEventListener(){},querySelectorAll(){return []},querySelector(q){return nodes[q]??={value:'',classList:{toggle(){},add(){},remove(){}},setAttribute(){},addEventListener(){},style:{},showModal(){},close(){}}}}
 const context=vm.createContext({fixture:fs.readFileSync("labs/events.csv","utf8").replaceAll("\r","").trim(),document,window:{jspdf:require('./../websites/lab/jspdf.umd.min.js'),addEventListener(){},scrollTo(){}},location:{hash:'#topic/cyber-practical'},history:{},localStorage:{getItem:k=>k==='research-v1'?JSON.stringify(old):null},console,assert,old,URL,setTimeout,clearTimeout})
-for(const file of ['cyber','linux','field','study','script']) vm.runInContext(fs.readFileSync(file+'.js','utf8'),context,{filename:file})
+for(const file of ['cyber','linux','systems','field','study','script']) vm.runInContext(fs.readFileSync(file+'.js','utf8'),context,{filename:file})
 vm.runInContext(`
 assert.match($('#page').innerHTML,/Reference archive/)
 hydrateCyber(db)
@@ -43,6 +43,31 @@ for(const phase of by(cyberId).phases){
  }
 }
 const first=by('cyber-01-01'), second=by('cyber-01-02')
+for(let i=1;i<=5;i++){
+ const c=by(cyberUnits[0].ids[i]),m=systemModules[i],html=linuxWorkbook(c)
+ assert.equal((html.match(/data-section-tab=/g)||[]).length,3)
+ assert.equal((html.match(/<fieldset>/g)||[]).length,5)
+ assert.ok(html.includes(m.title))
+ assert.equal(m.tasks.length,6)
+ const state={},guided={}
+ const results=m.tasks.map(task=>systemRun(i,task[2],state))
+ if(i===1)assert.equal(results[5],'-rw-r----- 640')
+ if(i===2){assert.match(results[4],/517 420 S/);assert.equal(state.running,false)}
+ if(i===3)assert.match(results[5],/09:06:20,HTTP200/)
+ if(i===4){assert.doesNotMatch(results[2],/4820/);assert.match(results[5],/4820/)}
+ if(i===5){assert.match(results[5],/ReadFile,SUCCESS,Offset 0 Length 34/);assert.doesNotMatch(results[5],/3100/)}
+ assert.equal((lessonContent(c).match(/data-try/g)||[]).length, c.studyAnswer.split(labFence).filter((s,n)=>n%2===0&&/(Bash|PowerShell)$/.test(s.trim())).length)
+ const parts=c.studyAnswer.split(labFence)
+ let count=0
+ for(let n=1;n<parts.length;n+=2){
+  if(!/(Bash|PowerShell)$/.test(parts[n-1].trim()))continue
+  for(const cmd of systemLines(parts[n],i)){systemRun(i,cmd,guided);count++}
+ }
+ console.log(i+1,count,'commands',c.studyAnswer.split(/ +/).length,'words')
+ c.studyAnswer=fieldText(i,true)
+ hydrateCyber(db)
+ assert.equal(c.studyAnswer,fieldText(i))
+}
 first.studyAnswer=stockCyberAnswer(cyberExercises[first.id],cyberUnits[0].goal)
 first.journal='retain';second.studyAnswer='personal edit'
 hydrateCyber(db)

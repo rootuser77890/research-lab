@@ -307,7 +307,8 @@ In the illustrated trace, PID 4820 obtained 34 bytes from demo.log at offset zer
 const fieldRefs=["https://www.gnu.org/software/coreutils/manual/html_node/File-permissions.html","https://www.gnu.org/software/coreutils/manual/html_node/sort-invocation.html","https://man7.org/linux/man-pages/man1/ps.1.html","https://man7.org/linux/man-pages/man1/journalctl.1.html","https://learn.microsoft.com/en-us/sysinternals/downloads/process-explorer","https://learn.microsoft.com/en-us/sysinternals/downloads/procmon"]
 const labFence=String.fromCharCode(96).repeat(3)
 function fieldText(i,legacy=false){
- const source=i===0&&!legacy?linuxIntro+fieldGuides[0]+'\n'+linuxOutro:fieldGuides[i]
+ const source=legacy?fieldGuides[i]:i===0?linuxIntro+fieldGuides[0]+'\n'+linuxOutro:
+  systemChapters[i]+'\n'+fieldGuides[i].replace('timeline above','timeline below').replace('calculator above','calculator below').replace('matcher above','matcher below').replace('trace above','trace below')
  return source.replace(/^::(\w+)$/gm,'$1\n'+labFence).replace(/^::$/gm,labFence)+'\n## Further reading\n'+fieldRefs[i]
 }
 function upgradeGuides(data){
@@ -322,7 +323,7 @@ function upgradeGuides(data){
    if(c.studyAnswer===previous)c.studyAnswer=current
   }
   if(id===linuxCard&&c.name==='Phase 01 · 01 — Navigate Linux evidence')c.name='Phase 01 · 01 — '+linuxTitle
-  if(c.studyAnswer!==stockCyberAnswer(cyberExercises[id],cyberUnits[0].goal)&&!(id===linuxCard&&c.studyAnswer===fieldText(0,true)))continue
+  if(c.studyAnswer!==stockCyberAnswer(cyberExercises[id],cyberUnits[0].goal)&&c.studyAnswer!==fieldText(j,true))continue
   c.studyAnswer=fieldText(j)
  }
 }
@@ -369,7 +370,7 @@ function fieldReader(c){
   if(n%2){
    const label=chunks[n-1].trim().split('\n').at(-1)
    const kind=['Map','Output','Bash','PowerShell'].includes(label)?label:'Example'
-     const run=c.id===linuxCard&&kind==='Bash'?'<button type="button" data-try>Run in terminal</button>':''
+     const run=i>=0&&['Bash','PowerShell'].includes(kind)?'<button type="button" data-try>Run in terminal</button>':''
      return '<div class="fieldCode"><div>'+esc(kind)+run+'<button type="button" data-copy>Copy</button></div><pre>'+esc(s.trimEnd().replace(/^\n/,''))+'</pre></div>'
   }
   if(i>=0&&s.endsWith(fieldRefs[i]))return markdown(s.slice(0,-fieldRefs[i].length))+external(fieldRefs[i],'Read the original documentation')
