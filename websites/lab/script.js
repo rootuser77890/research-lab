@@ -147,7 +147,7 @@ function lessonList(items,allItems=items){
   const status=c.stage==='Review'?'Review':c.studied?'✓ Studied':c.opened?'Learning':'Not started';
   const title=`<span class="lessonMeta">${phaseSymbol(name)} Lesson ${number}<em>${status}</em></span><b>${esc(name)}</b>`;
   return '<article class="lessonItem">'+btn('lesson',title,c.id,'lessonName')+lessonTools(c,true)+'</article>';
- }).join('')+'</div>':'<p class="hint">Only the phase overview is available so far.</p>';
+ }).join('')+'</div>':'<p class="hint">No lessons yet.</p>';
 }
 function linkLessons(id){
  const {items}=phaseInfo(id);
@@ -337,7 +337,6 @@ function study(t){
 function phasePage(id,q){
  const {t,i,p,items}=phaseInfo(id);
  const videos=db.cards.filter(c=>c.t===t.id&&c.phase===id);
- const jump=jumpURL(t,p);
  const shown=q?items.filter(c=>matches(c,q)):items;
  const step=(index,label)=>t.phases[index]?btn('openPhase',label,t.phases[index].id):'';
  return `<section class="study phasePage">
@@ -351,12 +350,8 @@ function phasePage(id,q){
     <div class="row">
     ${items.length?btn('editAnswers','Edit lesson answers',p.id)+btn('linkLessons','Edit lesson chats',p.id):btn('importLessons','Import lessons',p.id)}
     ${btn('assess','Assessment · '+assessmentLabel(p),p.id)}
+    ${btn('phase','Edit phase',p.id)}
     </div></article>
-    <article class="card phasePanel"><h2>Phase overview</h2>
-    <p>${esc(p.body)}</p>
-    <div class="row">${btn('phaseReader','Website reader',p.id)}${jump?external(jump,'Open in ChatGPT'):''}${btn('phase','Edit phase',p.id)}</div>
-    ${jump&&!p.link?`<div class="hint">If the chat opens elsewhere, use Find for “${esc(p.anchor||p.name)}”.</div>`:''}
-    </article>
     <article class="card phasePanel"><nav><h2>YouTube videos · ${videos.length}</h2>${btn('video','＋ YouTube',p.id,'primary')}</nav>
     ${videos.map(c=>`<div class="lesson">${external(c.url,c.name)}<div class="hint">${esc(c.channel)}</div>${esc(c.take)}<p>${esc(c.body)}</p>${btn('video', 'Edit video',c.id)}</div>`).join('')}
     </article>${cyberProject(t,p)}</section>`;
