@@ -1,0 +1,49 @@
+RESEARCH LAB   /   SECURITY PRACTICUM
+
+Extract this ZIP into a fresh practice folder. All records are fictional.
+Start each lesson from this folder unless the exercise says otherwise.
+Keep the ZIP as your original. Save work separately. No production accounts,
+credentials, live traffic or real forensic images are included or needed.
+
+Browser: open case.html for an interactive incident investigation. Print
+your report before closing. Answers typed in that page are not synced.
+Windows: open PowerShell here. Review investigate.ps1 in a text editor.
+Linux: extract inside your Ubuntu home folder. Open a terminal here.
+Python: run python3 triage.py in that terminal. Use Python 3.
+
+Evidence map
+01, 03, 07, 08, 09   events.csv and demo.log (all times UTC, same day)
+02, 12               dns.pcap and lab.rules (offline DNS exchange only)
+04, 06, 09           good.json and deliberately malformed bad.json
+05, 06               access.csv and requests.csv (owner-only edits)
+08, 12               alerts.csv (labeled examples), monitor.yml (rule)
+10                   review.txt and main.tf (no cloud resources)
+11                   ai.csv (four fictional assistant decisions)
+
+Linux quick reference   /   Run one line at a time
+pwd                             print current directory
+ls -la                          list names and modes
+file events.csv                 identify file type
+head -n 2 events.csv            header and first row
+tail -n 1 events.csv            last row
+wc -l events.csv                count newline characters
+grep -c ',LAB01,' events.csv    count matching rows
+cut -d, -f3 events.csv          show host column including header
+sort events.csv                 print lines in lexical order
+stat good.json                  show file metadata
+diff -u good.json bad.json      show changed lines (exit 1 for differences)
+sha256sum events.csv            calculate a digest for integrity checks
+id                              show user and group identifiers
+ps -o pid,ppid,comm             show processes for the current terminal
+mkdir -p work                   create a practice directory
+cp events.csv work/private.csv  create or replace a practice copy
+chmod 600 work/private.csv      restrict that Linux copy to its owner
+man chmod                       open the manual if installed (q to leave)
+
+Journal
+Question:
+Evidence files and tool versions:
+Steps and observations:
+Alternative explanation or limitation:
+Next check:
+Source consulted:

@@ -1,0 +1,12 @@
+title: Lab health check failed
+status: experimental
+description: Detect a failed synthetic health check
+logsource:
+    product: researchlab
+detection:
+    selection:
+        Event: HTTP503
+    condition: selection
+falsepositives:
+    - Scheduled maintenance
+level: medium

@@ -1,0 +1,6 @@
+storage = public
+backup = same account
+workflow = write all
+image = app:latest
+logs = 1 day
+restore test = monthly

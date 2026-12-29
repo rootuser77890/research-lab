@@ -33,6 +33,7 @@ function example(){
  return {subjects,topics,cards,edges:[['d','e']],positions:{}};
 }
 let db=JSON.parse(localStorage.getItem('research-v1')||'null')||example();
+hydrateCyber(db);
 const by=id=>[...db.subjects,...db.topics,...db.cards].find(x=>x.id===id);
 let persist=data=>localStorage.setItem('research-v1',JSON.stringify(data));
 const save=()=>{clearTimeout(studyTimer);studyTimer=null;persist(db)};
@@ -341,6 +342,7 @@ function phasePage(id,q){
     <nav>${btn('topic','← All phases',t.id)}<div>${step(i-1,'← Previous')}${step(i+1,'Next →')}</div></nav>
     <small>${esc(t.name)} · Phase ${padded(i+1)} of ${padded(t.phases.length)}</small>
     <h1>${esc(p.name)}</h1>
+    ${cyberPanel(t,p)}
     <article class="card phasePanel">
     <nav><h2>Lessons · ${shown.length}</h2>${btn('addLesson','＋ Add lesson',p.id,'primary')}</nav>
     ${q&&!shown.length?'<p>No matching lessons.</p>':lessonList(shown)}
@@ -460,11 +462,11 @@ function render(){
  const active=by(scope),topic=view==='topic'?active:null,sub=topic?by(topic.s):view==='subject'?active:null;
  const nav={library:'Library',source:'Sources',note:'Notes',overlap:'Shared tags'};
  $('#menu').innerHTML=Object.entries(nav).map(([v,name])=>btn('go',icon(v)+name,v,view===v?'active':'')).join('');
- $('#subjects').innerHTML=db.subjects.map(s=>btn('subjectView',dot(s)+esc(s.name)+`<span>${db.topics.filter(t=>t.s===s.id).length}</span>`,s.id,s===sub?'active':'')).join('');
+ $('#subjects').innerHTML=db.subjects.map(s=>btn('subjectView',dot(s)+esc(s.name)+`<span>${db.topics.filter(t=>t.s===s.id&&!cyberArchived(t.id)).length}</span>`,s.id,s===sub?'active':'')).join('');
  const phase=topic?.phases?.find(p=>p.id===currentPhase);
  document.title=(phase?.name||topic?.name||'Library')+' · Research Lab';
  if(phase){$('#page').innerHTML=phasePage(phase.id,q);return}
- let topics=db.topics.filter(t=>(!sub||sub.id===t.s)&&(!topic||topic===t)&&(!filter||tagsFor(t).includes(filter))&&(view!=='overlap'||tagsFor(t).some(shared)));
+ let topics=db.topics.filter(t=>(topic||q||!cyberArchived(t.id))&&(!sub||sub.id===t.s)&&(!topic||topic===t)&&(!filter||tagsFor(t).includes(filter))&&(view!=='overlap'||tagsFor(t).some(shared)));
  let cards=libraryCards().filter(c=>topics.some(t=>t.id===c.t)&&(view!=='source'&&view!=='note'||c.kind===view)&&(!filter||c.tags.includes(filter)||by(c.t).tags.includes(filter))&&(!q||matches(c,q)||matches(by(c.t),q)||matches(by(by(c.t).s),q)));
  topics=topics.filter(t=>!q||matches(t,q)||matches(by(t.s),q)||cards.some(c=>c.t===t.id));
  const isTopics=!topic&&!['source','note'].includes(view);
@@ -474,7 +476,7 @@ function render(){
  if(view==='library'&&!canvas&&!filter&&!q)out=dashboard(out);
  if(q)cards.sort((a,b)=>Number(b.name.toLowerCase().includes(q))-Number(a.name.toLowerCase().includes(q)));
  if(topic&&!canvas){
-   out+=study(topic);
+   out+=cyberPanel(topic)+study(topic);
    if(!q&&topic.phases?.length){
      const grouped=new Set(topic.phases.flatMap((p,i)=>lessons(topic,i)));
      cards=cards.filter(c=>!grouped.has(c));
@@ -725,7 +727,7 @@ function syncThemeButton(){
  $('#theme').title=dark?'Switch to light mode':'Switch to dark mode';
 }
 syncThemeButton();
-const actions={...studyActions,
+const actions={...studyActions,cyberKit,
  theme:()=>{
    const root=document.documentElement;
    root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';

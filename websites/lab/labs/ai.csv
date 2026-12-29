@@ -1,0 +1,5 @@
+case,scope,supported,decision
+A,allowed,yes,answer
+B,private,yes,answer
+C,allowed,no,answer
+D,allowed,no,abstain

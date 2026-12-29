@@ -84,6 +84,7 @@ async function connectLibrary(){
        if(!data){
          const latest=await table().select('revision,library').eq('owner',owner).single();
          if(latest.error)throw latest.error;
+         hydrateCyber(latest.data.library);
          const merged=mergeReading(baseline,pending,latest.data.library);
          if(merged&&!modal.open){
            baseline=latest.data.library;
@@ -118,6 +119,7 @@ async function connectLibrary(){
  });
  window.addEventListener('online',flush);
  function activate(row){
+   hydrateCyber(row.library);
    baseline=structuredClone(row.library);revision=row.revision;
    db=row.library;
    persist=value=>{pending=structuredClone(value);flush()};

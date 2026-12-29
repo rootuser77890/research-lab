@@ -1,0 +1,6 @@
+.cyberGuide {overflow-wrap:anywhere; padding:1rem; border-inline-start:3px solid #399e92; margin-block:1rem; background:linear-gradient(115deg,#41bcad15,#7484e50a);border-radius:14px}
+.cyberGuide summary {cursor:pointer;font-weight:650;padding:.45rem 0}
+.cyberGuide .row {display:flex;flex-wrap:wrap;gap:.55rem;align-items:center;margin:.75rem 0}
+.cyberGuide a {color:inherit;text-underline-offset:3px}
+.cyberGuide a.primary {background:#13645d;color:white;padding:.55rem .9rem;border-radius:10px;text-decoration:none}
+.lessonBody pre {white-space:pre-wrap;overflow-wrap:anywhere;tab-size:4}

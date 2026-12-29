@@ -1,0 +1,10 @@
+EventUTC,ReceivedUTC,Host,Source,Event,Detail
+09:04:15,09:04:16,LAB01,App,Error,Config parse failed at line 12
+09:03:00,09:03:01,LAB02,Backup,Success,Daily snapshot completed
+09:03:50,09:05:10,LAB01,FileMonitor,Modified,app.json changed by deploy-service
+09:04:10,09:04:11,LAB01,Service,Restart,App restarted
+09:04:18,09:04:20,LAB01,Monitor,HTTP503,Health check failed
+09:06:00,09:06:03,LAB01,ChangeLog,Rollback,Restored previous app.json
+09:06:15,09:06:16,LAB01,Service,Restart,App restarted
+09:06:20,09:06:21,LAB01,Monitor,HTTP200,Health check passed
+09:02:00,09:02:02,LAB01,Monitor,HTTP200,Health check passed

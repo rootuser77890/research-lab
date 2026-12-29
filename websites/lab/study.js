@@ -7,7 +7,7 @@ function studyArt(t,color){
  '<path d="M0 '+i*8+' H'+(50+i*3)+' l30 -30 H230 l30 30 H350"/>').join('');
  return '<svg viewBox="0 0 340 145" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="340" height="145" fill="'+(math?'#352b72':'#103d48')+'"/><g stroke="'+(math?'#b8afff':'#65efce')+'" opacity=".48">'+lines+'</g><circle cx="170" cy="72" r="48" fill="'+(math?'#5742b1':'#13645d')+'" stroke="#ffffff70"/>'+(math?'<text x="170" y="84" font-family="Georgia" text-anchor="middle" fill="white" font-size="35">∫ x² dx</text>':'<path stroke="white" stroke-width="3" d="M170 40l26 11v17q0 23-26 36-26-13-26-36V51Z M159 71l8 8 15-17"/>')+'</svg>'
 }
-function courseCards(){return db.cards.filter(c=>c.lessonPhase||c.studyAnswer)}
+function courseCards(includeArchive=false){return db.cards.filter(c=>(c.lessonPhase||c.studyAnswer)&&(includeArchive||!cyberArchived(c.t)))}
 function recentLessons(){return courseCards().filter(c=>c.opened).sort((a,b)=>b.opened-a.opened)}
 function dashboard(fallback){
  const cards=courseCards(),recent=recentLessons(),c=recent[0]||cards.find(x=>!x.studied)||cards[0];
@@ -17,7 +17,7 @@ function dashboard(fallback){
  '<nav class="shelf">'+['Recent','Bookmarks','Notes','Review','Offline'].map(x=>btn('shelf',x,x)).join('')+'</nav>'
 }
 function shelf(kind){
- const items=kind==='Recent'?recentLessons().slice(0,20):courseCards().filter(c=>kind==='Bookmarks'?c.pinned:kind==='Notes'?c.journal||c.clips?.length:kind==='Review'?c.stage==='Review':true);
+ const items=kind==='Recent'?recentLessons().slice(0,20):courseCards(true).filter(c=>kind==='Bookmarks'?c.pinned:kind==='Notes'?c.journal||c.clips?.length:kind==='Review'?c.stage==='Review':true);
  if(kind==='Offline')return offlineShelf();
  show(kind,items.length?items.map(c=>'<div class="entry"><small>'+esc(by(c.t).name)+'</small>'+btn('lesson',esc(c.name),c.id)+(kind==='Notes'?'<p>'+esc([c.journal,...(c.clips||[])].filter(Boolean).join('\n'))+'</p>':'')+'</div>').join(''):'<p>No lessons here yet. Open a lesson to get started.</p>')
 }
@@ -66,7 +66,7 @@ function lessonReader(id){
    action('studied',c.studied?'Studied · Undo':'Mark as studied')+'</div></div></div>';
  show(lessonTitle(c),bar+'<div class="reader focus">'+
  '<div id="clipHint" role="status"></div>'+(c.summary?'<details><summary>TL;DR</summary>'+c.summary.map(x=>'<p>'+inline(x)+'</p>').join('')+'</details>':'')+
- '<div class="lessonBody">'+lessonContent(c)+'</div>'+
+ '<div class="lessonBody">'+lessonContent(c)+'</div>'+cyberLab(c)+
  '<details class="annotations"><summary>My notes & highlights</summary><label>Personal notes<textarea id="journal">'+esc(c.journal)+'</textarea></label><div id="clips"></div></details>'+
  (related.length?'<div><small>Related in other courses</small><div class="wrap">'+related.map(x=>btn('lesson',esc(lessonTitle(x)),x.id)).join('')+'</div></div>':'')+
  '</div>');
@@ -113,6 +113,7 @@ function shuffle(list){
 }
 function assess(id){
  const {p,items}=phaseInfo(id);
+ if(items.some(c=>cyberExercises[c.id]))return cyberQuiz(p,items);
  const pool=items.map(c=>({c,text:(c.studyAnswer||c.body||'').split('\n').map(l=>l.trim()).find(l=>l.length>65&&!/^[#>|]/.test(l)&&l!==lessonTitle(c))})).filter(x=>x.text);
  if(pool.length<2)return manualScore(id);
  const numbers=logExercises(items);

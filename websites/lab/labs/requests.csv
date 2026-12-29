@@ -1,0 +1,6 @@
+id,role,owner,action,status
+1,reader,self,read,200
+2,reader,self,edit,403
+3,editor,other,edit,200
+4,editor,self,edit,200
+5,guest,none,read,401

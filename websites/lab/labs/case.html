@@ -1,0 +1,36 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Case 01 · The delayed alert</title>
+<style>body{margin:auto;max-width:1000px;padding:4vw;background:#101b28;color:#e7f2fa;font:16px/1.5 system-ui}h1{font: bold clamp(32px,6vw,58px) Georgia;margin:12px 0}small,th,summary{color:#7ee9cc}select,input,button,textarea{font:inherit;border:1px solid #456076;border-radius:8px;color:inherit;background:#182f42;padding:8px;margin:6px 6px 6px 0}button{background:#83e5c7;color:#102537;font-weight:bold;cursor:pointer}table{border-collapse:collapse;font-size:14px;width:100%}td,th{padding:10px;text-align:left;border-bottom:1px solid #324357;white-space:nowrap}tr:hover{background:#233b50}section{overflow:auto;background:#182637;padding:12px;border-radius:12px;margin:14px 0}label{display:inline-block}textarea{width:95%}summary{cursor:pointer}output{color:#ffdc91}p{max-width:78ch}</style>
+<small>RESEARCH LAB &nbsp; / &nbsp; SECURITY OPERATIONS &nbsp; / &nbsp; CASE 01</small>
+<h1>The delayed alert</h1>
+<p>Support reports an outage on LAB01. A file alert arrived after the first failed health check. Did the file change also happen after the failure? Work with these nine synthetic events from one day. All clocks are synchronized to UTC.</p>
+<label>Host <select id="host"><option>All</option><option>LAB01</option><option>LAB02</option></select></label>
+<label>Order by <select id="order"><option value="ReceivedUTC">Arrival time</option><option value="EventUTC">Event time</option></select></label>
+<section><table><thead><tr><th>Event UTC<th>Arrival UTC<th>Host<th>Source<th>Event<th>Detail</thead><tbody id="rows"></tbody></table></section>
+<h2>Submit your findings</h2>
+<p>1. How many seconds late was the file alert? <input type="number" aria-label="Alert delay" id="delay"></p>
+<p>2. How many seconds separate the failed check and the next healthy check? <input type="number" aria-label="Check interval" id="gap"></p>
+<p>3. Which claim is defensible? <select id="claim"><option value="">Choose one</option><option value="a">The account was compromised.</option><option value="b">A configuration problem is plausible.</option><option value="c">The file changed after the failed check.</option></select></p>
+<label for="note">Write a handover with two timestamps, a hypothesis and one missing piece of evidence.</label><textarea rows="4" id="note" placeholder="On LAB01 ..."></textarea>
+<p><button id="grade">Check findings</button><button onclick="window.print()">Print / save report</button> <output id="result"></output></p>
+<details><summary>Analyst walkthrough and PowerShell equivalent</summary>
+<p>The change occurred at 09:03:50, but arrived at 09:05:10, an 80-second delay. A restart and parse error preceded the 09:04:18 failure. After rollback and restart, a check passed at 09:06:20. That 122-second interval is not an exact outage duration. The prior healthy check was at 09:02:00.</p>
+<p>Compare the approved deployment record with the configuration diff and validate line 12. Neither malicious intent nor a specific root cause is proven. The LAB02 backup is unrelated unless more evidence links the hosts.</p>
+<p>Open PowerShell in the folder containing events.csv. Compare this output with the table sorted by event time.</p><pre>Import-Csv .\events.csv | Where-Object Host -eq LAB01 | Sort-Object EventUTC | Format-Table -AutoSize</pre>
+<p>Score your handover separately. Award one point each for accurate timestamps, explicit uncertainty, a specific next check and evidence of recovery.</p></details>
+<p><small>Offline exercise · No data is sent. Save your handover before closing.</small></p>
+<script>
+const data=[{"EventUTC":"09:04:15","ReceivedUTC":"09:04:16","Host":"LAB01","Source":"App","Event":"Error","Detail":"Config parse failed at line 12"},{"EventUTC":"09:03:00","ReceivedUTC":"09:03:01","Host":"LAB02","Source":"Backup","Event":"Success","Detail":"Daily snapshot completed"},{"EventUTC":"09:03:50","ReceivedUTC":"09:05:10","Host":"LAB01","Source":"FileMonitor","Event":"Modified","Detail":"app.json changed by deploy-service"},{"EventUTC":"09:04:10","ReceivedUTC":"09:04:11","Host":"LAB01","Source":"Service","Event":"Restart","Detail":"App restarted"},{"EventUTC":"09:04:18","ReceivedUTC":"09:04:20","Host":"LAB01","Source":"Monitor","Event":"HTTP503","Detail":"Health check failed"},{"EventUTC":"09:06:00","ReceivedUTC":"09:06:03","Host":"LAB01","Source":"ChangeLog","Event":"Rollback","Detail":"Restored previous app.json"},{"EventUTC":"09:06:15","ReceivedUTC":"09:06:16","Host":"LAB01","Source":"Service","Event":"Restart","Detail":"App restarted"},{"EventUTC":"09:06:20","ReceivedUTC":"09:06:21","Host":"LAB01","Source":"Monitor","Event":"HTTP200","Detail":"Health check passed"},{"EventUTC":"09:02:00","ReceivedUTC":"09:02:02","Host":"LAB01","Source":"Monitor","Event":"HTTP200","Detail":"Health check passed"}];
+const el=id=>document.getElementById(id);
+function draw(){
+ const key=el('order').value,host=el('host').value;
+ el('rows').replaceChildren();
+ for(const x of data.filter(r=>host==='All'||r.Host===host).sort((a,b)=>a[key].localeCompare(b[key]))){
+ const row=el('rows').insertRow();
+ for(const k of ['EventUTC','ReceivedUTC','Host','Source','Event','Detail'])row.insertCell().textContent=x[k]
+ }}
+el('host').onchange=el('order').onchange=draw;draw();
+el('grade').onclick=()=>{
+ const checks=[+el('delay').value===80,+el('gap').value===122,el('claim').value==='b'];
+ el('result').textContent=checks.filter(Boolean).length+'/3. '+(checks.every(Boolean)?'Now compare your handover with the walkthrough.':checks.map((ok,i)=>ok?'':['Compare both timestamps on Modified. ','Use the first healthy check after HTTP503. ','Separate suspicion from proof.'][i]).join(''))
+}
+</script>

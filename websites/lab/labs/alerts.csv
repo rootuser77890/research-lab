@@ -1,0 +1,6 @@
+id,host,truth,alert,approved
+1,LAB01,issue,yes,no
+2,LAB02,normal,yes,yes
+3,LAB01,normal,no,yes
+4,LAB03,issue,no,no
+5,LAB04,issue,yes,no

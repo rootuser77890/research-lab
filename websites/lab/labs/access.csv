@@ -1,0 +1,5 @@
+user,role,active,mfa,owner
+Ari,reader,yes,yes,team
+Bo,admin,no,yes,team
+Cy,editor,yes,no,team
+Bot,deploy,yes,na,none
