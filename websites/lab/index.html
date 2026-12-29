@@ -12,7 +12,7 @@
   document.documentElement.dataset.theme = localStorage.getItem('research-theme') ||
     (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
 </script>
-<link rel="stylesheet" href="style.css?v=compact1">
+<link rel="stylesheet" href="style.css?v=sidebar2">
 <link rel="stylesheet" href="assistant.css?v=1">
 <link rel="stylesheet" href="tasks.css?v=3">
 <script defer src="jspdf.umd.min.js"></script>
@@ -25,7 +25,7 @@
 <script defer src="script.js?v=drawer1"></script>
 <script defer src="tasks.js?v=3"></script>
 <script defer src="ideas.js?v=1"></script>
-<script defer src="cloud.js?v=cyber1"></script>
+<script defer src="cloud.js?v=sidebar2"></script>
 <script defer src="assistant.js?v=1"></script>
 </head>
 <body>
@@ -36,7 +36,7 @@
 <nav id="menu"></nav>
 <div class="sidehead">Subjects<button data-do="subject" aria-label="Add subject">+</button></div>
 <nav id="subjects"></nav>
-<footer><div id="storage">Local library<br><span>Saved in this browser</span></div><div id="account"></div><button data-do="backup">Export library ↓</button></footer>
+<footer><div id="storage" role="status">Local library<br><span>Saved in this browser</span></div><button type="button" id="syncAction" hidden></button><div id="account"></div><button data-do="backup">Export library ↓</button></footer>
 </aside>
 <main>
 <header>
@@ -51,7 +51,6 @@
 </button>
 <button class="primary" data-do="add">＋ <span>Add</span></button>
 </header>
-<div id="syncBar" hidden><span role="status" id="syncText"></span><button type="button" class="primary" id="syncAction" hidden></button></div>
 <section id="taskPanel" aria-label="To-do list" inert>
  <div><div class="taskBox">
   <div class="taskTabs">

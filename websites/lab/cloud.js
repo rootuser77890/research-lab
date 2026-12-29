@@ -5,8 +5,8 @@ const authFailed=params.has('error')||params.has('error_code')||/^#error=/.test(
 const callback=authFailed||params.has('code');
 if(authFailed)history.replaceState(null,'',location.pathname);
 function banner(text,label,action){
- $('#syncBar').hidden=false;
- $('#syncText').textContent=text;
+ $('#storage').textContent=text;
+ if(label?.startsWith('Retry'))toast(text+' Open ☰ to retry.');
  const b=$('#syncAction');
  b.hidden=!label;
  b.textContent=label||'';
@@ -19,7 +19,6 @@ function refreshLibrary(){
 if(projectUrl && publishableKey){
  banner('Checking your cloud library…');
  connectLibrary().catch(()=>{
-   $('#storage').textContent='Cloud unavailable · local library only';
    banner('Unable to load your cloud library. Showing this browser’s local copy.','Retry',refreshLibrary);
  });
 }
@@ -29,7 +28,7 @@ async function connectLibrary(){
  const {createClient}=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/+esm');
  const client=createClient(projectUrl,publishableKey,{auth:{flowType:'pkce'}});
  const status=text=>{
-   $('#storage').textContent=text;
+   if(/^(Close the reader|Another device|Local edits detected|Snapshot copied)/.test(text))toast(text);
    if(text==='Cloud library · saved')banner(text,'Refresh library',refreshLibrary);
    else banner(text);
  };
@@ -53,7 +52,7 @@ async function connectLibrary(){
        options:{redirectTo:location.origin+location.pathname}});
      if(error)throw error;
    });
-   banner(callback?'Sign-in did not finish. Try again in this browser using your original Google account.':'Local library only. Sign in with the same Google account to see your saved topics.', 'Sign in with Google',()=>signIn.click());
+   banner(callback?'Sign-in did not finish. Try again in this browser using your original Google account.':'Local library only. Sign in with the same Google account to see your saved topics.');
    return;
  }
  const owner=session.user.id;
@@ -149,7 +148,7 @@ async function connectLibrary(){
      status('Snapshot copied · newer changes are local. Reload to open cloud.');
    }else activate(data);
  });
- banner('No cloud library found for this account. Check your Google account before copying local examples.','Sign out',()=>signOut.click());
+ banner('No cloud library found for this account. Check your Google account before copying local examples.');
 }
 
 // Rebase only independent reading edits. Preserve concurrent changes to the same
