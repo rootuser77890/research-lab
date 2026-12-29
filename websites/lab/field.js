@@ -306,13 +306,16 @@ In the illustrated trace, PID 4820 obtained 34 bytes from demo.log at offset zer
 ]
 const fieldRefs=["https://www.gnu.org/software/coreutils/manual/html_node/File-permissions.html","https://www.gnu.org/software/coreutils/manual/html_node/sort-invocation.html","https://man7.org/linux/man-pages/man1/ps.1.html","https://man7.org/linux/man-pages/man1/journalctl.1.html","https://learn.microsoft.com/en-us/sysinternals/downloads/process-explorer","https://learn.microsoft.com/en-us/sysinternals/downloads/procmon"]
 const labFence=String.fromCharCode(96).repeat(3)
-function fieldText(i){
- return fieldGuides[i].replace(/^::(\w+)$/gm,'$1\n'+labFence).replace(/^::$/gm,labFence)+'\n## Further reading\n'+fieldRefs[i]
+function fieldText(i,legacy=false){
+ const source=i===0&&!legacy?linuxIntro+fieldGuides[0]+'\n'+linuxOutro:fieldGuides[i]
+ return source.replace(/^::(\w+)$/gm,'$1\n'+labFence).replace(/^::$/gm,labFence)+'\n## Further reading\n'+fieldRefs[i]
 }
 function upgradeGuides(data){
  for(const [j,id] of cyberUnits[0].ids.entries()){
   const c=data.cards.find(item=>item.id===id&&item.t===cyberId)
-  if(!c||c.studyAnswer!==stockCyberAnswer(cyberExercises[id],cyberUnits[0].goal))continue
+  if(!c)continue
+  if(id===linuxCard&&c.name==='Phase 01 · 01 — Navigate Linux evidence')c.name='Phase 01 · 01 — '+linuxTitle
+  if(c.studyAnswer!==stockCyberAnswer(cyberExercises[id],cyberUnits[0].goal)&&!(id===linuxCard&&c.studyAnswer===fieldText(0,true)))continue
   c.studyAnswer=fieldText(j)
  }
 }

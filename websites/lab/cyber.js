@@ -149,7 +149,7 @@ function hydrateCyber(data){
   ids.forEach((id,j)=>{
    const m=cyberPad(j+1),x=cyberExercises[id]
    const studyAnswer=i===0?fieldText(j):stockCyberAnswer(x,goal)
-   data.cards.push({id,t:t.id,lessonPhase:phase.id,kind:'note',name:'Phase '+n+' · '+m+' — '+x.title,body:x.concept,studyAnswer,tags:['phase'+n,'lesson'+m]})
+   data.cards.push({id,t:t.id,lessonPhase:phase.id,kind:'note',name:'Phase '+n+' · '+m+' — '+(id===linuxCard?linuxTitle:x.title),body:x.concept,studyAnswer,tags:['phase'+n,'lesson'+m]})
   })
  })
 }
@@ -166,7 +166,8 @@ function cyberPanel(t,p){
  const old=by(t.archiveId), i=p?cyberUnits.findIndex((u,j)=>p.id==='cyber-'+cyberPad(j+1)):-1,u=cyberUnits[i]
  const refs=u?cyberRefs[i].map(n=>old?.phases?.[n-1]).filter(Boolean):[]
  const progress=old?.phases?.flatMap((a,j)=>lessons(old,j))||[]
- return '<section class="card phasePanel cyberGuide">'+(u?
+ const launch=(!p||p.id==='cyber-01')&&by(linuxCard)?'<section class="linuxLaunch"><div><small>INTERACTIVE MODULE · 01</small><h2>'+esc(lessonTitle(by(linuxCard)))+'</h2><p>Investigate a delayed alert in six guided terminal exercises.</p></div>'+btn('lesson','Open module →',linuxCard)+'</section>':''
+ return launch+'<section class="card phasePanel cyberGuide">'+(u?
  '<small>PHASE PROJECT</small><h2>'+esc(u.goal)+'</h2><p>'+esc(u.path)+'</p><p>'+[...new Set(u.ids.flatMap(id=>cyberExercises[id].tools))].map(k=>esc(cyberTools[k][0])).join(' · ')+'</p>':
  '<small>FIELD LABS · 12 PHASES</small><h2>Start with the evidence</h2><p>Download and extract the kit once. Begin with Linux in Phase 01 or try the browser incident first. Use the assessment to find gaps before revisiting familiar material.</p>')+
  cyberLinks()+'<details><summary>How to demonstrate mastery</summary><p>Suggested split: 20% concepts, 60% practical work, 10% independent research and 10% assessment. Aim for 80% on the phase check, then reproduce the project without the walkthrough.</p><p>Give yourself 25 points each for reproducible steps, correct evidence, justified conclusions and a limitation or alternative explanation. Record the total as your external score. Practice scores and studied status stay separate.</p></details>'+
