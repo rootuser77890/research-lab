@@ -20,7 +20,10 @@ for(const phase of by(cyberId).phases){
  assert.match(lessonList([items[1]],items),/Lesson 02/)
  assert.match(cards,/Study PDF/)
  assert.match(cards,/Link lesson chat/)
- assert.match(phasePage(phase.id,''),/PHASE PROJECT/)
+ const page=phasePage(phase.id,'')
+ assert.ok(page.indexOf('PHASE PROJECT')>page.indexOf('YouTube videos'))
+ assert.doesNotMatch(page,/How to demonstrate mastery|Reference archive/)
+ if(phase.id==='cyber-01')assert.match(page,/Open module →/)
  assess(phase.id)
  assert.equal(($('#inside').innerHTML.match(/<fieldset>/g)||[]).length,items.length)
  for(const c of items){

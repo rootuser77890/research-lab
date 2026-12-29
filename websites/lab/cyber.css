@@ -30,3 +30,8 @@
 .focus .fieldCode button{color:white;border-color:#ffffff40;padding:4px 10px}
 .focus .fieldCode pre{background:none;color:inherit;margin:0;padding:14px;line-height:1.48}
 @media(max-width:520px){.fieldPanel{padding:10px}.fieldTop strong{width:100%}.focus .fieldPanel button{padding:7px;font-size:13px}.fieldPanel details{padding:8px}.perms strong{width:100%}}
+.phaseProject{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:#3397870c}
+.phaseProject small,.phaseProject a,.phaseProject button{font-weight:600;color:var(--green)}
+.phaseProject p{flex:1 1 270px;margin:0;font-size:14px;line-height:1.4}
+.phaseProject .row{font-size:13px;flex-wrap:wrap}
+.phaseProject button{padding:7px 4px}

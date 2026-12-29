@@ -359,7 +359,7 @@ function phasePage(id,q){
     </article>
     <article class="card phasePanel"><nav><h2>YouTube videos · ${videos.length}</h2>${btn('video','＋ YouTube',p.id,'primary')}</nav>
     ${videos.map(c=>`<div class="lesson">${external(c.url,c.name)}<div class="hint">${esc(c.channel)}</div>${esc(c.take)}<p>${esc(c.body)}</p>${btn('video', 'Edit video',c.id)}</div>`).join('')}
-    </article></section>`;
+    </article>${cyberProject(t,p)}</section>`;
 }
 function outline(id){
  const t=by(id);

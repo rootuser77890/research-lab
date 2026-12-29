@@ -119,7 +119,6 @@ Network evidence project|wire,zeek|Two tools can present different views of the 
 Detection evaluation project|desk,sigma|Evaluation needs a labeled set distinct from the example used to design a rule.|Build a confusion matrix from alerts.csv. Separately test monitor.yml against events.csv.|Explain why these labels cannot measure the Sigma rule directly.|Two true positives, one false positive, one true negative and one miss. The fixtures have no shared labeled event key.|How many true negatives?|1|2|3
 Write a decision brief|desk|Decision makers need impact, uncertainty and a concrete recommendation supported by traceable evidence.|Write 100 words on LAB01. Cite three timestamps and distinguish measured gap from downtime.|Remove personal identifiers and unsupported claims. Add one verification criterion.|A strong brief names the 122-second observation gap and requires validated configuration plus a passing health probe.|Which figure is supported?|122-second check gap|122 users affected|122 lost files
 Peer review and portfolio defense|desk|A project is reproducible when another reader can reach the same result from the documented inputs.|Use a fresh extraction. Follow your README without referring to your journal. Record every missing step.|Submit a private bundle of methods, sanitized results, diagram and limitations. Score each item against the phase rubric.|A reviewer should reproduce one numeric result and identify one unresolved question. Keep private logs and credentials out.|Which is strongest evidence of reproducibility?|Independent rerun|Longer report|More screenshots`
-const cyberRefs=[[1,2],[3],[4],[6,7],[6,8,10],[5,8],[2,9],[9],[9],[10],[11,12,13,14,15,16,17],[18]]
 const cyberUnits=[], cyberExercises={}
 for(const row of cyberSource.split('\n')){
  if(row.startsWith('@')){
@@ -160,18 +159,22 @@ function cyberLinks(){
 function cyberKit(){
  show('Lab bench','<p>Extract the kit into a fresh practice folder. Run each exercise from that folder unless specified. Use disposable VMs for installations. The supplied records and packet capture are synthetic. No real credentials or production data are needed.</p><p><a href="labs/practice.zip" download>Download ZIP</a> · '+external('labs/case.html','Try the incident in your browser')+'</p>'+Object.values(cyberTools).map(([name,url,setup])=>'<details class="cyberGuide"><summary>'+esc(name)+'</summary><p>'+esc(setup)+'</p>'+external(url,url.startsWith('labs/')?'Open data':'Documentation and installation')+'</details>').join(''))
 }
+function cyberProject(t,p){
+ if(t.id!==cyberId)return ''
+ const unit=cyberUnits.find((_,j)=>p.id==='cyber-'+cyberPad(j+1))
+ return unit?'<section class="phaseProject"><small>PHASE PROJECT</small><p>'+esc(unit.goal)+'</p><div class="row"><a href="labs/practice.zip" download>Lab kit ↓</a>'+btn('cyberKit','Tool setup guides')+'</div></section>':''
+}
 function cyberPanel(t,p){
  if(cyberArchived(t.id))return '<div class="card phasePanel">Reference archive '+btn('topic','Return to practical course',cyberId)+'</div>'
  if(t.id!==cyberId)return ''
- const old=by(t.archiveId), i=p?cyberUnits.findIndex((u,j)=>p.id==='cyber-'+cyberPad(j+1)):-1,u=cyberUnits[i]
- const refs=u?cyberRefs[i].map(n=>old?.phases?.[n-1]).filter(Boolean):[]
+ const old=by(t.archiveId)
  const progress=old?.phases?.flatMap((a,j)=>lessons(old,j))||[]
  const launch=(!p||p.id==='cyber-01')&&by(linuxCard)?'<section class="linuxLaunch"><div><small>INTERACTIVE MODULE · 01</small><h2>'+esc(lessonTitle(by(linuxCard)))+'</h2><p>Investigate a delayed alert in six guided terminal exercises.</p></div>'+btn('lesson','Open module →',linuxCard)+'</section>':''
- return launch+'<section class="card phasePanel cyberGuide">'+(u?
- '<small>PHASE PROJECT</small><h2>'+esc(u.goal)+'</h2><p>'+esc(u.path)+'</p><p>'+[...new Set(u.ids.flatMap(id=>cyberExercises[id].tools))].map(k=>esc(cyberTools[k][0])).join(' · ')+'</p>':
- '<small>FIELD LABS · 12 PHASES</small><h2>Start with the evidence</h2><p>Download and extract the kit once. Begin with Linux in Phase 01 or try the browser incident first. Use the assessment to find gaps before revisiting familiar material.</p>')+
+ if(p)return launch
+ return launch+'<section class="card phasePanel cyberGuide">'+
+ '<small>FIELD LABS · 12 PHASES</small><h2>Start with the evidence</h2><p>Download and extract the kit once. Begin with Linux in Phase 01 or try the browser incident first. Use the assessment to find gaps before revisiting familiar material.</p>'+
  cyberLinks()+'<details><summary>How to demonstrate mastery</summary><p>Suggested split: 20% concepts, 60% practical work, 10% independent research and 10% assessment. Aim for 80% on the phase check, then reproduce the project without the walkthrough.</p><p>Give yourself 25 points each for reproducible steps, correct evidence, justified conclusions and a limitation or alternative explanation. Record the total as your external score. Practice scores and studied status stay separate.</p></details>'+
- (old?'<div class="row">'+btn('topic','Reference archive · '+progress.filter(c=>c.studied).length+'/'+progress.length+' studied',old.id)+refs.map(a=>btn('openPhase',esc(a.name),a.id)).join('')+'</div>':'')+'</section>'
+ (old?'<div class="row">'+btn('topic','Reference archive · '+progress.filter(c=>c.studied).length+'/'+progress.length+' studied',old.id)+'</div>':'')+'</section>'
 }
 function cyberLab(c){
  const x=cyberExercises[c.id]
