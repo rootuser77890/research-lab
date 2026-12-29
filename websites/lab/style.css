@@ -31,7 +31,12 @@ footer button[hidden]{display:none}
 #syncAction:not([hidden]){font-size:14px;min-height:40px}
 #syncAction[hidden]{display:none}
 #account button{font-weight:600;text-align:left}
-main{margin-left:var(--side)}
+main{margin:0}
+#navShade,aside{display:none}
+body.open #navShade{display:block;position:fixed;inset:0;background:#081e2266;z-index:4}
+body.open aside#navigation{display:flex;width:min(280px,92vw);box-shadow:8px 0 32px #071b2230}
+#navClose{position:absolute;right:8px;top:7px;color:white;font-size:23px;line-height:1}
+#navigation .brand{margin-top:12px}
 header,.row,.toolbar,.heading,.meta,.line,.actions{display:flex;align-items:center;gap:12px}
 header{height:81px;background:white;border-bottom:1px solid var(--line);padding:0 4.5%}
 .search{display:flex;gap:12px;align-items:center;flex:1;min-width:0;margin-right:auto;max-width:480px;color:var(--muted);font-weight:400}
@@ -139,7 +144,8 @@ blockquote{border-left:3px solid #74ae98;margin:8px 0;padding:8px 15px;backgroun
 .reader button{color:var(--green);text-decoration:underline;padding:2px 4px}
 code{background:#eee;padding:2px}
 #notice{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:white;padding:12px 20px;border-radius:12px;z-index:7}
-#notice:empty,#mobile{display:none}
+#notice:empty{display:none}
+#mobile{display:block;font-size:20px;line-height:1}
 .board{overflow:auto;max-height:65vh;border:1px solid var(--line);border-radius:16px;background:radial-gradient(#bed0c8 1px,transparent 1px) 0 0/19px 19px}
 #surface{position:relative}
 #surface>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;stroke:#488f80;stroke-width:2}

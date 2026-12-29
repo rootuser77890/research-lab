@@ -12,7 +12,7 @@
   document.documentElement.dataset.theme = localStorage.getItem('research-theme') ||
     (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
 </script>
-<link rel="stylesheet" href="style.css?v=spacing1">
+<link rel="stylesheet" href="style.css?v=drawer1">
 <link rel="stylesheet" href="assistant.css?v=1">
 <link rel="stylesheet" href="tasks.css?v=3">
 <script defer src="jspdf.umd.min.js"></script>
@@ -20,14 +20,16 @@
 <script defer src="cyber.js?v=2"></script>
 <script defer src="field.js?v=2"></script>
 <script defer src="study.js?v=cyber2"></script>
-<script defer src="script.js?v=cyber1"></script>
+<script defer src="script.js?v=drawer1"></script>
 <script defer src="tasks.js?v=3"></script>
 <script defer src="ideas.js?v=1"></script>
 <script defer src="cloud.js?v=cyber1"></script>
 <script defer src="assistant.js?v=1"></script>
 </head>
 <body>
-<aside>
+<div id="navShade" aria-hidden="true"></div>
+<aside id="navigation" aria-label="Library navigation">
+<button id="navClose" data-do="closeNav" aria-label="Close navigation">×</button>
 <div class="brand"><svg viewBox="0 0 40 40"><g fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="20" cy="20" rx="8" ry="18" transform="rotate(45 20 20)"/><ellipse cx="20" cy="20" rx="8" ry="18" transform="rotate(-45 20 20)"/><circle cx="20" cy="20" r="3" fill="currentColor"/></g></svg>Research Lab</div>
 <nav id="menu"></nav>
 <div class="sidehead">Subjects<button data-do="subject" aria-label="Add subject">+</button></div>
@@ -36,7 +38,7 @@
 </aside>
 <main>
 <header>
-<button id="mobile" data-do="menu" aria-label="Toggle navigation">☰</button>
+<button id="mobile" data-do="menu" aria-label="Toggle navigation" aria-controls="navigation" aria-expanded="false">☰</button>
 <label class="search"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="query" type="search" placeholder="Search questions, notes, sources…" aria-label="Search library"><kbd>/</kbd></label>
 <button data-do="dive" class="dive"><svg viewBox="0 0 24 24"><path d="M2 5h4c5 0 7 14 12 14h4m-4-4 4 4-4 4M2 19h4q2 0 4-4m4-6q2-4 4-4h4m-4-4 4 4-4 4"/></svg>Random Dive</button>
 <button id="taskToggle" aria-expanded="false" aria-controls="taskPanel">To-do list <span>0</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
