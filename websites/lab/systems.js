@@ -211,7 +211,7 @@ function systemMaterials(c,i,m){
  '<section class="materials"><h3>Study materials</h3><p>Open More → Study PDF for the full reading. Use the simulated terminal here or try the documented commands in your own training environment.</p>'+tools+
    '<div class="resourceList"><a href="labs/practice.zip" download>Practice kit ↓</a>'+(i===5?'<a download="trace.csv" href="data:text/csv;charset=utf-8,'+encodeURIComponent(traceRows)+'">Simulated trace.csv ↓</a>':'')+
    (i>=8&&i<=13?'<a href="labs/dns.pcap" download>DNS capture ↓</a>':'')+
-   (i>=13?'<a href="labs/events.csv" download>Events CSV ↓</a>':'')+
+   (m.files?m.files.map(f=>'<a href="labs/'+f+'" download>'+esc(f)+' ↓</a>').join(''):i>=13?'<a href="labs/events.csv" download>Events CSV ↓</a>':'')+
    external(fieldRefs[i],'Reference manual')+'</div><h3>Exercise commands</h3>'+fieldTable([m.shell||(i>=4?'PowerShell':'Bash'),'Purpose'],m.tasks.map(t=>[t[2],t[0]]))+'</section>'
 }
 const systemChapters=[null,

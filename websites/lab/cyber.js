@@ -167,11 +167,11 @@ function cyberProject(t,p){
 function cyberPanel(t,p){
  if(cyberArchived(t.id))return '<div class="card phasePanel">Reference archive '+btn('topic','Return to practical course',cyberId)+'</div>'
  if(t.id!==cyberId)return ''
- const n=p?['cyber-01','cyber-02','cyber-03'].indexOf(p.id):0
+ const n=p?cyberUnits.findIndex((u,k)=>p.id==='cyber-'+cyberPad(k+1)):0
  if(n<0)return ''
  const item=by(cyberUnits[n].ids[0])
  if(!item||item.t!==t.id)return ''
- const goal=['Investigate a delayed alert in six guided terminal exercises.','Follow a frame through a simulated switch and discover how local delivery works.','Turn an unsorted event log into a reproducible timeline using Bash.'][n]
+ const goal=['Investigate a delayed alert in six guided terminal exercises.','Follow a frame through a simulated switch and discover how local delivery works.','Turn an unsorted event log into a reproducible timeline using Bash.'][n]||cyberExercises[item.id].concept
  return '<section class="linuxLaunch"><div><small>INTERACTIVE MODULE · '+padded(n+1)+'</small><h2>'+esc(lessonTitle(item))+'</h2><p>'+goal+'</p></div>'+btn('lesson','Open module →',item.id)+'</section>'
 }
 function fieldLabs(){

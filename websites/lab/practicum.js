@@ -420,7 +420,7 @@ Write a brief README identifying the input files, required interpreter and comma
 ?Which tool collects named test methods?~unittest~DictReader~Counter~The unittest runner discovers test methods and summarizes their outcomes.
 ?What property does reversing the records test?~Order independence~Date formatting~File permissions~Changing order should not alter the maximum.
 ?Which fixture value is malformed?~09:70:10~09:07:10~23:59:59~A minute field cannot equal seventy.`
-const workbookIds=cyberUnits.slice(0,3).flatMap(u=>u.ids)
+const workbookIds=cyberUnits.flatMap(u=>u.ids)
 const practiceCSV=linuxCSV.split('\n').slice(1).map(row=>row.split(','))
 const practiceLag=r=>Date.parse('2025-01-01T'+r[1]+'Z')/1000-Date.parse('2025-01-01T'+r[0]+'Z')/1000
 const practiceModes=[
@@ -440,6 +440,10 @@ const practiceModes=[
  ['Original','Reversed','Negative control']
 ]
 function practiceTable(i,n){
+ if(i>=20){
+  const {records,options}=systemModules[i]
+  return fieldTable(['Observation','Possible decisions'],[[records[n][0],options.join(' / ')]])
+ }
  const table=fieldTable,rows=practiceCSV.slice()
  const tally=k=>Object.entries(rows.reduce((o,r)=>{o[r[k]]=(o[r[k]]||0)+1;return o},{}))
  const frames=[['1','192.0.2.10:49152','192.0.2.53:53','68'],['2','192.0.2.53:53','192.0.2.10:49152','84']]
@@ -506,6 +510,7 @@ function compilePractice(){
  })
 }
 function labPrompt(i){
+ if(i>=20)return '>'
  if(i===4||i===5||i===18)return 'PS>'
  if(i===16||i===17||i===19)return '>>>'
  return i>=6&&i<=10?'›':'$'
@@ -534,6 +539,7 @@ function packetFilter(expression){
  return [selected.length+' of 2 frames',...selected.map(p=>'#'+p['frame.number']+'   '+p['frame.time_relative'].toFixed(3)+' s   '+p['ip.src']+':'+p['udp.srcport']+' → '+p['ip.dst']+':'+p['udp.dstport']+'   '+(p['dns.a']?'A 192.0.2.20 · TTL 60':'lab.test A?'))].join('\n')
 }
 function practiceRun(i,cmd,s){
+ if(i>=20)return runCase(i,cmd)
  const m=systemModules[i],step=m.tasks.findIndex(t=>t[2]===cmd)
  const fail=msg=>{throw new Error(msg)}
  if(cmd==='help')return m.tasks.map(t=>t[2]).join('\n')+(i===7?'\nTry address N or route A B with final octets 0–255.':i>=8&&i<=10?'\nAlso try udp.port == 53, ip.dst == 192.0.2.53 or dns.qry.name == "lab.test"':'')

@@ -308,6 +308,7 @@ const fieldRefs=["https://www.gnu.org/software/coreutils/manual/html_node/File-p
 const labFence=String.fromCharCode(96).repeat(3)
 fieldRefs.push(...practiceRefs)
 compilePractice()
+compileCases()
 function fieldText(i,legacy=false){
  const source=legacy?fieldGuides[i]:i===0?linuxIntro+fieldGuides[0]+'\n'+linuxOutro:
   systemChapters[i]+'\n'+fieldGuides[i].replace('timeline above','timeline below').replace('calculator above','calculator below').replace('matcher above','matcher below').replace('trace above','trace below')
@@ -318,7 +319,7 @@ function upgradeGuides(data){
   if(c.t!==cyberId)continue
   const i=systemIndex(c)
   if(i<6)continue
-  const unit=cyberUnits[i<14?1:2]
+  const unit=cyberUnits.find(u=>u.ids.includes(c.id))
   if(c.studyAnswer===stockCyberAnswer(cyberExercises[c.id],unit.goal))c.studyAnswer=systemModules[i].answer
  }
  for(const [j,id] of cyberUnits[0].ids.entries()){
