@@ -58,6 +58,7 @@ function restoreRoute(){
  return true;
 }
 window.addEventListener('popstate',()=>{
+ if(libraryLoading)return;
  modal.close();
  if(!restoreLesson()&&!restoreRoute())go('library','',true);
 });
@@ -802,4 +803,23 @@ modal.addEventListener('close',()=>{if(studyTimer){save();render()}});
 window.addEventListener('pagehide',()=>{if(studyTimer)save()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&studyTimer)save()});
 document.addEventListener('mousedown',e=>{if(e.target.closest('[data-do="highlight"]'))e.preventDefault()});
-if(!restoreLesson()&&!restoreRoute())render();
+let libraryLoading=true;
+function openLibrary(signIn){
+ libraryLoading=false;
+ $('header').inert=false;
+ if(restoreLesson()||restoreRoute())return;
+ go('library','',true);
+ if(/^#(phase|topic)\/[\w-]+$/.test(location.hash)){
+   $('#page').innerHTML='<section class="card"><p role="status">'+
+     (signIn?'Sign in to open this page from your cloud library.':'This page isn’t in the current library.')+
+     '</p><button id="openHome">Open library</button></section>';
+   $('#openHome').onclick=()=>go('library');
+   if(signIn){
+     const login=document.createElement('button');
+     login.className='primary';
+     login.textContent=signIn.textContent;
+     login.onclick=()=>signIn.click();
+     $('#openHome').before(login);
+   }
+ }
+}

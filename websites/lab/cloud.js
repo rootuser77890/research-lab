@@ -14,18 +14,28 @@ function banner(text,label,action){
 }
 function refreshLibrary(){
  if(modal.open)return toast('Finish editing before refreshing.');
- location.replace(location.pathname+location.hash);
+ location.reload();
 }
 if(projectUrl && publishableKey){
  banner('Checking your cloud library…');
+ const local=$('#useLocal');
+ local.onclick=()=>{
+   banner('Local library only','Refresh library',refreshLibrary);
+   history.replaceState(null,'',location.pathname);
+   openLibrary();
+ };
+ setTimeout(()=>{if(libraryLoading)local.hidden=false},10000);
  connectLibrary().catch(()=>{
-   banner('Unable to load your cloud library. Showing this browser’s local copy.','Retry',refreshLibrary);
+   if(!libraryLoading)return;
+   $('#loadMessage').textContent='Couldn’t load your cloud library. Check your connection and retry, or work locally without sync.';
+   $('#reloadLibrary').hidden=local.hidden=false;
  });
-}
+}else openLibrary();
 
 async function connectLibrary(){
  const initial=JSON.stringify(db);
  const {createClient}=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/+esm');
+ if(!libraryLoading)return;
  const client=createClient(projectUrl,publishableKey,{auth:{flowType:'pkce'}});
  const status=text=>{
    if(/^(Close the reader|Another device|Local edits detected|Snapshot copied)/.test(text))toast(text);
@@ -44,19 +54,29 @@ async function connectLibrary(){
    return b;
  }
  const {data:{session},error}=await client.auth.getSession();
- if(callback)history.replaceState(null,'',location.pathname);
+ if(callback){
+   const route=sessionStorage.getItem('lab-return')||'';
+   sessionStorage.removeItem('lab-return');
+   history.replaceState(null,'',location.pathname+(/^#(phase|topic)\/[\w-]+$/.test(route)?route:''));
+ }
+ if(!libraryLoading)return;
  if(error&&!callback)throw error;
  if(!session){
    const signIn=button('Sign in with Google',async()=>{
+     if(/^#(phase|topic)\/[\w-]+$/.test(location.hash))sessionStorage.setItem('lab-return',location.hash);
+     else sessionStorage.removeItem('lab-return');
      const {error}=await client.auth.signInWithOAuth({provider:'google',
        options:{redirectTo:location.origin+location.pathname}});
      if(error)throw error;
    });
    banner(callback?'Sign-in did not finish. Try again in this browser using your original Google account.':'Local library only. Sign in with the same Google account to see your saved topics.');
-   return;
+   return openLibrary(signIn);
  }
  const owner=session.user.id;
  const table=()=>client.from('research_libraries');
+ const {data,error:loadError}=await table().select('revision,library').eq('owner',owner).maybeSingle();
+ if(!libraryLoading)return;
+ if(loadError)throw loadError;
  let baseline, revision, pending, busy=false, conflict=false;
  const retry=button('Retry sync',flush);
  retry.hidden=true;
@@ -123,19 +143,19 @@ async function connectLibrary(){
    db=row.library;
    persist=value=>{pending=structuredClone(value);flush()};
    modal.close();
-   if(!restoreLesson()&&!restoreRoute())go('library');
+   openLibrary();
    status('Cloud library · saved');
  }
- const {data,error:loadError}=await table().select('revision,library').eq('owner',owner).maybeSingle();
- if(loadError)throw loadError;
  if(data){
    if(modal.open||JSON.stringify(db)!==initial){
      status('Local edits detected · reload to open cloud library');
+     openLibrary();
      return;
    }
    return activate(data);
  }
  status('Local library · signed in');
+ openLibrary();
  const upload=button('Copy library to my cloud',async()=>{
    if(!confirm('Copy this browser’s notes, source links and PDF names to your signed-in account? PDF files stay on this device.'))return;
    const snapshot=structuredClone(db);

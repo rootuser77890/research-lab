@@ -24,10 +24,10 @@
 <script defer src="practicum.js?v=1"></script>
 <script defer src="field.js?v=practicum1"></script>
 <script defer src="study.js?v=systems1"></script>
-<script defer src="script.js?v=labsBottom"></script>
+<script defer src="script.js?v=loadfix1"></script>
 <script defer src="tasks.js?v=3"></script>
 <script defer src="ideas.js?v=1"></script>
-<script defer src="cloud.js?v=sidebar2"></script>
+<script defer src="cloud.js?v=loadfix1"></script>
 <script defer src="assistant.js?v=1"></script>
 </head>
 <body>
@@ -41,7 +41,7 @@
 <footer><div id="storage" role="status">Local library<br><span>Saved in this browser</span></div><button type="button" id="syncAction" hidden></button><div id="account"></div><button data-do="backup">Export library ↓</button></footer>
 </aside>
 <main>
-<header>
+<header inert>
 <button id="mobile" data-do="menu" aria-label="Toggle navigation" aria-controls="navigation" aria-expanded="false">☰</button>
 <label class="search"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="query" type="search" placeholder="Search questions, notes, sources…" aria-label="Search library"><kbd>/</kbd></label>
 <button data-do="dive" class="dive"><svg viewBox="0 0 24 24"><path d="M2 5h4c5 0 7 14 12 14h4m-4-4 4 4-4 4M2 19h4q2 0 4-4m4-6q2-4 4-4h4m-4-4 4 4-4 4"/></svg>Random Dive</button>
@@ -74,7 +74,20 @@
   <div id="ideaRows"></div>
  </div></div>
 </section>
-<div id="page"></div>
+<div id="page"><section class="card" id="startup">
+ <p role="status" id="loadMessage">Opening your research library…</p>
+ <button hidden id="reloadLibrary" onclick="location.reload()">Retry</button>
+ <button hidden id="useLocal">Open local library</button>
+</section></div>
+<script>
+ setTimeout(()=>{
+   const retry=document.getElementById('reloadLibrary');
+   if(retry && retry.hidden){
+     document.getElementById('loadMessage').textContent='Loading is taking longer than usual. You can wait or retry.';
+     retry.hidden=false;
+   }
+ },10000);
+</script>
 </main>
 <dialog id="modal"><div id="inside"></div></dialog>
 <div id="notice" role="status"></div>

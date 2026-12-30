@@ -5,6 +5,17 @@ const nodes={},document={documentElement:{dataset:{}},addEventListener(){},query
 const context=vm.createContext({fixture:fs.readFileSync("labs/events.csv","utf8").replaceAll("\r","").trim(),document,window:{jspdf:require('./../websites/lab/jspdf.umd.min.js'),addEventListener(){},scrollTo(){}},location:{hash:'#topic/cyber-practical'},history:{},localStorage:{getItem:k=>k==='research-v1'?JSON.stringify(old):null},console,assert,old,URL,setTimeout,clearTimeout})
 for(const file of ['cyber','linux','systems','practicum','field','study','script']) vm.runInContext(fs.readFileSync(file+'.js','utf8'),context,{filename:file})
 vm.runInContext(`
+assert.equal($('#page').innerHTML,undefined,'Wait for library selection before rendering')
+location.hash='#phase/cyber-02'
+openLibrary()
+assert.match($('#page').innerHTML,/Networking and packet analysis/)
+assert.equal(libraryLoading,false)
+assert.equal($('header').inert,false)
+location.hash='#phase/missing'
+openLibrary()
+assert.match($('#page').innerHTML,/current library/)
+location.hash='#topic/cyber-practical'
+openLibrary()
 assert.match($('#page').innerHTML,/Start with the evidence/)
 assert.ok($('#page').innerHTML.indexOf('FIELD LABS')>$('#page').innerHTML.lastIndexOf('phaseCard'))
 assert.doesNotMatch($('#page').innerHTML,/Reference archive/)
