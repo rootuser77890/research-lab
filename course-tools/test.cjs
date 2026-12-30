@@ -5,7 +5,8 @@ const nodes={},document={documentElement:{dataset:{}},addEventListener(){},query
 const context=vm.createContext({fixture:fs.readFileSync("labs/events.csv","utf8").replaceAll("\r","").trim(),document,window:{jspdf:require('./../websites/lab/jspdf.umd.min.js'),addEventListener(){},scrollTo(){}},location:{hash:'#topic/cyber-practical'},history:{},localStorage:{getItem:k=>k==='research-v1'?JSON.stringify(old):null},console,assert,old,URL,setTimeout,clearTimeout})
 for(const file of ['cyber','linux','systems','field','study','script']) vm.runInContext(fs.readFileSync(file+'.js','utf8'),context,{filename:file})
 vm.runInContext(`
-assert.match($('#page').innerHTML,/Reference archive/)
+assert.match($('#page').innerHTML,/Start with the evidence/)
+assert.doesNotMatch($('#page').innerHTML,/Reference archive/)
 hydrateCyber(db)
 assert.equal(db.cards.length,85)
 assert.equal(db.topics.length,2)
