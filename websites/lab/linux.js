@@ -250,7 +250,6 @@ const firstCommands=[
 function linuxWorkbook(c){
  const i=systemIndex(c),m=systemModules[i],linuxExam=m?.exam||firstExam,linuxReference=m?m.tasks.map(t=>[t[2],t[0]]):firstCommands
  const shell=m?.shell||(i>=4?'PowerShell':'Bash')
- const step=investigation[i]
  const tabs=[[0,'Overview'],[1,'Study'],[5,'Assessment']]
  return `<div class="linuxLab">
  <nav class="labTabs" aria-label="Module sections">${tabs.map(([i,t])=>'<button data-section-tab="'+i+'" aria-pressed="'+(i===0)+'">'+t+'</button>').join('')}<button class="railToggle" aria-controls="linuxTerminal" aria-expanded="false">Terminal</button></nav><div class="notesSlot"></div>
@@ -264,9 +263,8 @@ function linuxWorkbook(c){
  <div class="labSteps">${[['01','Understand the shell','Learn paths, files, pipes and output redirection.',1],['02','Compare two clocks','Reorder a timeline and inspect the conflicting evidence.',2],['03','Build your own pipeline','Solve six terminal exercises with immediate feedback.',3],['04','Defend your finding','Check your understanding and write a short report.',5]].map(([n,title,desc,t])=>'<button data-start="'+t+'"><b>'+n+'</b><span><strong>'+title+'</strong>'+desc+'</span>→</button>').join('')}</div>
  <p>No previous Linux experience required. Browser practice works without installation. For real commands, follow the Ubuntu setup in Study.</p>`}</section>
  <section data-pane="1" hidden>
- ${step?'<div class="caseBridge"><small>'+esc(step.topic)+'</small><p>'+esc(step.lead)+'</p></div>':''}
- <details class="studyIndex"><summary>${step?'In this investigation':'In this lesson'}</summary><div></div></details>
- <div class="studySlot"></div>${caseBridge(i)}
+ <details class="studyIndex"><summary>In this lesson</summary><div></div></details>
+ <div class="studySlot"></div>
  ${m?systemMaterials(c,i,m):`<section class="liveTimeline"><small>WORKED EXAMPLE</small><h3>One log, two timelines</h3><p>Start in file order. Locate Modified and Error. Choose Event time, then Arrival time. Watch how their relative positions change. LAB02 is excluded here.</p>
  <div data-widget="0">${fieldWidget(0)}</div>
  <div class="fieldCode"><div>Bash<button data-try>Run in terminal</button><button data-copy>Copy</button></div><pre>${esc(linuxTasks[3][2])}</pre></div>
@@ -279,7 +277,7 @@ function linuxWorkbook(c){
  <h3>From simulation to Ubuntu</h3><p>${esc(cyberTools.linux[2])}</p>${external(cyberTools.linux[1],'Microsoft WSL guide')}<p>Extract the kit into your Linux home directory. Open a terminal there. Confirm that pwd points to that folder and ls shows events.csv. On the prepared Windows PC, use 05 - Ubuntu Lab after finishing Ubuntu setup. Do not paste Bash commands at a PowerShell prompt.</p>
  <details><summary>Show the original nine records</summary><pre>${esc(linuxCSV)}</pre></details></section>`}
 
- ${step?'':'<button data-start="5">Continue to assessment →</button>'}</section>
+ <button data-start="5">Continue to assessment →</button></section>
  <section data-pane="5" hidden><small>KNOWLEDGE CHECK</small><h3>Can you explain your result?</h3>
  <form class="linuxExam">${linuxExam.map(([q,options],i)=>'<fieldset><legend>'+esc(q)+'</legend>'+options.map((a,j)=>'<label><input type="radio" required name="item'+i+'" value="'+j+'"> '+esc(a)+'</label>').join('')+'<output></output></fieldset>').join('')}<button>Check answers</button><output aria-live="polite"></output></form>
  <h3>Practical assessment</h3><p>${m?esc(m.project):'Repeat the investigation in Study without hints. In Notes, write your command, the two timestamps you compared, your finding and one limitation. Give yourself one point for each item a second learner could verify.'}</p>

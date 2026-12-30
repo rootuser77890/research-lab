@@ -111,18 +111,23 @@
  .linuxLab .labGrid{flex:none;height:80dvh;min-height:360px}
 }
 
-.caseReading{max-width:78ch;margin:1rem auto 2rem;line-height:1.55;overflow-wrap:anywhere}
-.caseReading>section{position:relative;padding:0 0 2.2rem clamp(16px,3vw,32px);border-left:2px solid var(--line);min-width:0}
-.caseReading>section:before{content:"";position:absolute;left:-7px;top:6px;width:12px;height:12px;border-radius:50%;background:var(--green);box-shadow:0 0 0 4px var(--paper)}
-.caseReading>section:last-child{padding-bottom:0;border-color:transparent}
-.caseReading>section>h3{font:500 clamp(23px,3vw,32px)/1.15 Georgia,serif;margin:8px 0}
-.caseReading>section>p,.caseBridge p{margin:.65em 0}
+
+/* Continuous Phase 1 reader */
+.caseReading{max-width:76ch;margin:1.2rem auto;line-height:1.53;overflow-wrap:anywhere}
+.caseReading>section{padding:1.5rem 0;border-top:1px solid var(--line);scroll-margin-top:82px}
+.caseReading>section:first-child{padding-top:0;border:0}
+.caseReading>section>h3{font:500 clamp(24px,3vw,34px)/1.14 Georgia,serif;margin:6px 0}
+.caseReading>section>p{margin:.75em 0;line-height:1.55}
 .caseReading>section>strong{display:block;color:var(--green);margin-top:16px}
-.caseReading .row{flex-wrap:wrap}
-.caseReading .caseDepth,.caseBridge{padding:12px 16px;background:color-mix(in srgb,var(--green) 6%,var(--paper));border-radius:12px;margin:12px 0}
-.caseDepth summary{cursor:pointer;color:var(--green);font-weight:600}
-.caseDepth .fieldText{font-size:1rem;line-height:1.55}
-.caseDepth pre{max-width:100%;overflow:auto;white-space:pre-wrap}
-.caseBridge{border-left:3px solid var(--green)}
-.caseBridge p:last-child{margin-bottom:0}
-.caseReading>section{scroll-margin-top:86px}
+.caseReading .row,.conceptIndex .row{flex-wrap:wrap;gap:6px}
+.caseDepth,.conceptModel,.conceptIndex{padding:14px 16px;background:color-mix(in srgb,var(--green) 6%,var(--paper));border-radius:12px;margin:12px 0}
+.caseDepth summary,.conceptIndex summary{cursor:pointer;color:var(--green);font-weight:600}
+.conceptIndex[open] summary{margin-bottom:10px}
+.conceptFlow{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;margin:18px 0;color:var(--green);font-weight:600;font-size:.92em}
+.conceptFlow span{border:1px solid var(--line);border-radius:9px;padding:8px 11px;background:var(--paper)}
+.conceptModel p{margin:6px 0 12px}
+.conceptModel button,.conceptIndex button{padding:8px 12px;border:1px solid var(--line);background:var(--paper);font-size:.92em;white-space:normal;overflow-wrap:anywhere}
+.conceptModel button[aria-pressed=true]{background:#126559;color:white}
+.conceptModel output{display:block;padding:12px 14px;margin-top:12px;border-radius:8px;white-space:pre-wrap;background:#102e36;color:#d9f9ee;font:14px/1.53 Consolas,monospace}
+.caseReading code{font: .92em Consolas,monospace;background:color-mix(in srgb,var(--green) 9%,var(--paper));padding:1px 4px;border-radius:4px}
+@media(max-width:540px){.conceptFlow{flex-direction:column;gap:3px}.conceptFlow b{transform:rotate(90deg)}.conceptFlow span{width:100%;text-align:center}.conceptModel{padding:10px}}

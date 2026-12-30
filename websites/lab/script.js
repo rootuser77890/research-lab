@@ -339,16 +339,16 @@ function phasePage(id,q){
  const {t,i,p,items}=phaseInfo(id);
  const videos=db.cards.filter(c=>c.t===t.id&&c.phase===id);
  const shown=q?items.filter(c=>matches(c,q)):items;
- const continuous=t.id===cyberId&&id==='cyber-01'&&!q;
+ const continuous=t.id===cyberId&&id==='cyber-01';
  const step=(index,label)=>t.phases[index]?btn('openPhase',label,t.phases[index].id):'';
  return `<section class="study phasePage">
     <nav>${btn('topic','← All phases',t.id)}<div>${step(i-1,'← Previous')}${step(i+1,'Next →')}</div></nav>
     <small>${esc(t.name)} · Phase ${padded(i+1)} of ${padded(t.phases.length)}</small>
     <h1>${esc(p.name)}</h1>
-    ${continuous?casePath(items):cyberPanel(t,p)}
+    ${continuous?'':cyberPanel(t,p)}
     <article class="card phasePanel">
-    <nav><h2>${continuous?'Follow the evidence':'Lessons · '+shown.length}</h2>${btn('addLesson','＋ Add lesson',p.id,'primary')}</nav>
-    ${q&&!shown.length?'<p>No matching lessons.</p>':continuous?caseReading(items):lessonList(shown,items)}
+    <nav><h2>${continuous?'From hardware to troubleshooting':'Lessons · '+shown.length}</h2>${btn('addLesson','＋ Add lesson',p.id,'primary')}</nav>
+    ${continuous?foundationPage(q,items):q&&!shown.length?'<p>No matching lessons.</p>':lessonList(shown,items)}
     <div class="row">
     ${items.length?btn('editAnswers','Edit lesson answers',p.id)+btn('linkLessons','Edit lesson chats',p.id):btn('importLessons','Import lessons',p.id)}
     ${btn('assess','Assessment · '+assessmentLabel(p),p.id)}
@@ -465,9 +465,7 @@ function render(){
  const phase=topic?.phases?.find(p=>p.id===currentPhase);
  document.title=(phase?.name||topic?.name||'Library')+' · Research Lab';
  if(phase){
-  const expanded=all('.caseDepth[open]').map(el=>el.id)
   $('#page').innerHTML=phasePage(phase.id,q)
-  for(const id of expanded){const el=document.getElementById(id);if(el)el.open=true}
   return
  }
  let topics=db.topics.filter(t=>(topic||q||!cyberArchived(t.id))&&(!sub||sub.id===t.s)&&(!topic||topic===t)&&(!filter||tagsFor(t).includes(filter))&&(view!=='overlap'||tagsFor(t).some(shared)));
@@ -754,10 +752,7 @@ const actions={...studyActions,cyberKit,
    $('#inside [data-do="studied"]').textContent=c.studied?'Studied · Undo':'Mark as studied';
    render();
  },
- followCase:id=>{
-   const detail=document.getElementById('reading-'+id)
-   if(detail){detail.open=true;detail.parentElement.scrollIntoView({block:'start'})}
- },
+ jumpConcept,tryConcept,
  lesson:lessonReader,phaseReader,addLesson:id=>edit('note',null,false,id),
  new:kind=>edit(kind),edit:id=>by(id).phase?videoForm(id):edit(by(id).kind,id),
  grid:()=>{canvas=false;selected='';render()},canvas:()=>{canvas=true;render()},

@@ -373,7 +373,7 @@ function fieldPanel(c){
  (i>=0?'<details class="sim"><summary>Try in browser · '+['Timeline','Permission calculator','Process tree','Event filter','Process comparison','File trace'][i]+'</summary><p>'+prompts[i]+'</p><div data-widget="'+i+'">'+fieldWidget(i)+'</div><small>Simulated data · no commands run on your device</small></details>':'')+
  '<details><summary>Jump to a section</summary><div class="fieldNav">'+[...(c.studyAnswer||c.body||'').matchAll(/^## (.+)$/gm)].map((m,n)=>'<button data-section="'+n+'">'+esc(m[1])+'</button>').join('')+'</div></details></section>'
 }
-function fieldReader(c,readingOnly=false){
+function fieldReader(c){
  const i=systemIndex(c)
  const text=c.studyAnswer||c.body||''
  const chunks=text.split(labFence)
@@ -381,7 +381,6 @@ function fieldReader(c,readingOnly=false){
   if(n%2){
    const label=chunks[n-1].trim().split('\n').at(-1)
    const kind=['Map','Output','Bash','PowerShell','Python','Filter','Model','CLI','Local'].includes(label)?label:'Example'
-   if(readingOnly)return '<div class="fieldCode"><div>'+esc(kind)+'</div><pre>'+esc(s.trim())+'</pre></div>'
    const run=i>=0&&['Bash','PowerShell','Python','Filter','Model','CLI'].includes(kind)?'<button type="button" data-try>'+(i>=6?'Try in simulator':'Run in terminal')+'</button>':''
      return '<div class="fieldCode"><div>'+esc(kind)+run+'<button type="button" data-copy>Copy</button></div><pre>'+esc(s.trimEnd().replace(/^\n/,''))+'</pre></div>'
   }

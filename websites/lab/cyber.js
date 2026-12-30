@@ -169,6 +169,7 @@ function cyberPanel(t,p){
  if(t.id!==cyberId)return ''
  const n=p?cyberUnits.findIndex((u,k)=>p.id==='cyber-'+cyberPad(k+1)):0
  if(n<0)return ''
+ if(!p)return '<section class="linuxLaunch"><div><small>PHASE 01 · FOUNDATIONS</small><h2>How does a computer run a program?</h2><p>Follow a draft from memory to disk, then learn to diagnose a failed service.</p></div>'+btn('openPhase','Explore foundations →','cyber-01')+'</section>'
  const item=by(cyberUnits[n].ids[0])
  if(!item||item.t!==t.id)return ''
  const goal=['Investigate a delayed alert in six guided terminal exercises.','Follow a frame through a simulated switch and discover how local delivery works.','Turn an unsorted event log into a reproducible timeline using Bash.'][n]||cyberExercises[item.id].concept
