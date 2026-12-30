@@ -3,7 +3,7 @@ process.chdir(require('node:path').join(__dirname,'../websites/lab'))
 const old={subjects:[{id:'s',name:'Lab',color:1}],topics:[{id:'original',s:'s',name:'Cybersecurity Study',tags:[],phases:Array.from({length:18},(_,i)=>({id:'p'+i,name:'Legacy '+i}))}],cards:[{id:'first',t:'original',name:'History',kind:'note',lessonPhase:'p0',tags:[],studied:true,journal:'keep'}],edges:[],positions:{}}
 const nodes={},document={documentElement:{dataset:{}},addEventListener(){},querySelectorAll(){return []},querySelector(q){return nodes[q]??={value:'',classList:{toggle(){},add(){},remove(){}},setAttribute(){},addEventListener(){},style:{},showModal(){},close(){}}}}
 const context=vm.createContext({atob,fixture:fs.readFileSync("labs/events.csv","utf8").replaceAll("\r","").trim(),document,window:{jspdf:require('./../websites/lab/jspdf.umd.min.js'),addEventListener(){},scrollTo(){}},location:{hash:'#topic/cyber-practical'},history:{},localStorage:{getItem:k=>k==='research-v1'?JSON.stringify(old):null},console,assert,old,URL,setTimeout,clearTimeout})
-for(const file of ['cyber','linux','systems','practicum','cases','field','study','script']) vm.runInContext(fs.readFileSync(file+'.js','utf8'),context,{filename:file})
+for(const file of ['cyber','investigation','linux','systems','practicum','cases','field','study','script']) vm.runInContext(fs.readFileSync(file+'.js','utf8'),context,{filename:file})
 vm.runInContext(`
 assert.equal($('#page').innerHTML,undefined,'Wait for library selection before rendering')
 location.hash='#phase/cyber-02'
@@ -42,7 +42,20 @@ for(const phase of by(cyberId).phases){
  assert.ok(page.indexOf('PHASE PROJECT')>page.indexOf('YouTube videos'))
  assert.doesNotMatch(page,/How to demonstrate mastery|Reference archive|Phase overview/)
  assert.match(page,/Edit phase/)
- assert.match(page,/Open module →/)
+ if(phase.id==='cyber-01'){
+  assert.match(page,/Start investigating/)
+  assert.equal((page.match(/class="caseDepth"/g)||[]).length,6)
+  assert.doesNotMatch(page,/data-try|data-copy|Lessons · 6/)
+  let last=-1
+  for(const [index,step] of investigation.entries()){
+   assert.ok(page.indexOf(step.question)>last)
+   last=page.indexOf(step.question)
+   const html=linuxWorkbook(items[index])
+   assert.ok(html.includes(step.finding))
+   if(index<5)assert.ok(html.includes(items[index+1].id))
+  }
+  assert.match(phasePage(phase.id,'linux'),/lessonItem/)
+ }else assert.match(page,/Open module →/)
  assess(phase.id)
  assert.equal(($('#inside').innerHTML.match(/<fieldset>/g)||[]).length,items.length)
  for(const c of items){

@@ -339,15 +339,16 @@ function phasePage(id,q){
  const {t,i,p,items}=phaseInfo(id);
  const videos=db.cards.filter(c=>c.t===t.id&&c.phase===id);
  const shown=q?items.filter(c=>matches(c,q)):items;
+ const continuous=t.id===cyberId&&id==='cyber-01'&&!q;
  const step=(index,label)=>t.phases[index]?btn('openPhase',label,t.phases[index].id):'';
  return `<section class="study phasePage">
     <nav>${btn('topic','← All phases',t.id)}<div>${step(i-1,'← Previous')}${step(i+1,'Next →')}</div></nav>
     <small>${esc(t.name)} · Phase ${padded(i+1)} of ${padded(t.phases.length)}</small>
     <h1>${esc(p.name)}</h1>
-    ${cyberPanel(t,p)}
+    ${continuous?casePath(items):cyberPanel(t,p)}
     <article class="card phasePanel">
-    <nav><h2>Lessons · ${shown.length}</h2>${btn('addLesson','＋ Add lesson',p.id,'primary')}</nav>
-    ${q&&!shown.length?'<p>No matching lessons.</p>':lessonList(shown,items)}
+    <nav><h2>${continuous?'Follow the evidence':'Lessons · '+shown.length}</h2>${btn('addLesson','＋ Add lesson',p.id,'primary')}</nav>
+    ${q&&!shown.length?'<p>No matching lessons.</p>':continuous?caseReading(items):lessonList(shown,items)}
     <div class="row">
     ${items.length?btn('editAnswers','Edit lesson answers',p.id)+btn('linkLessons','Edit lesson chats',p.id):btn('importLessons','Import lessons',p.id)}
     ${btn('assess','Assessment · '+assessmentLabel(p),p.id)}
@@ -463,7 +464,12 @@ function render(){
  $('#subjects').innerHTML=db.subjects.map(s=>btn('subjectView',dot(s)+esc(s.name)+`<span>${db.topics.filter(t=>t.s===s.id&&!cyberArchived(t.id)).length}</span>`,s.id,s===sub?'active':'')).join('');
  const phase=topic?.phases?.find(p=>p.id===currentPhase);
  document.title=(phase?.name||topic?.name||'Library')+' · Research Lab';
- if(phase){$('#page').innerHTML=phasePage(phase.id,q);return}
+ if(phase){
+  const expanded=all('.caseDepth[open]').map(el=>el.id)
+  $('#page').innerHTML=phasePage(phase.id,q)
+  for(const id of expanded){const el=document.getElementById(id);if(el)el.open=true}
+  return
+ }
  let topics=db.topics.filter(t=>(topic||q||!cyberArchived(t.id))&&(!sub||sub.id===t.s)&&(!topic||topic===t)&&(!filter||tagsFor(t).includes(filter))&&(view!=='overlap'||tagsFor(t).some(shared)));
  let cards=libraryCards().filter(c=>topics.some(t=>t.id===c.t)&&(view!=='source'&&view!=='note'||c.kind===view)&&(!filter||c.tags.includes(filter)||by(c.t).tags.includes(filter))&&(!q||matches(c,q)||matches(by(c.t),q)||matches(by(by(c.t).s),q)));
  topics=topics.filter(t=>!q||matches(t,q)||matches(by(t.s),q)||cards.some(c=>c.t===t.id));
@@ -747,6 +753,10 @@ const actions={...studyActions,cyberKit,
    $('#inside [data-do="review"]').textContent='Review later';
    $('#inside [data-do="studied"]').textContent=c.studied?'Studied · Undo':'Mark as studied';
    render();
+ },
+ followCase:id=>{
+   const detail=document.getElementById('reading-'+id)
+   if(detail){detail.open=true;detail.parentElement.scrollIntoView({block:'start'})}
  },
  lesson:lessonReader,phaseReader,addLesson:id=>edit('note',null,false,id),
  new:kind=>edit(kind),edit:id=>by(id).phase?videoForm(id):edit(by(id).kind,id),

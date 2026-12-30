@@ -59,18 +59,19 @@ function lessonReader(id){
  if(!c.opened||Date.now()-c.opened>60000||recentLessons()[0]!==c){
  c.opened=Date.now();if(!c.stage&&!c.studied)c.stage='Learning';save();render()
  }
+ const step=investigation[systemIndex(c)];
  const action=(key,title)=>btn(key,title,id);
  const bar='<div class="readingBar" role="banner"><div class="readingInner">'+
-   '<div class="readingTitle"></div><span>Phase '+padded(i+1)+' · Lesson '+(j+1)+' / '+items.length+'</span></div></div>';
+   '<div class="readingTitle"></div><span>Phase '+padded(i+1)+' · '+(step?'LAB01':('Lesson '+(j+1)+' / '+items.length))+'</span></div></div>';
  const bottom='<nav class="lessonBottom" aria-label="Lesson controls"><div class="readingTools">'+
    (j?btn('lesson','← Prev',items[j-1].id):'')+
    '<details class="readerMore"><summary>More</summary><div>'+
-   btn('openPhase','All lessons',phase.id)+action('pin',c.pinned?'★ Bookmarked':'☆ Bookmark')+action('journal','Notes')+
+   btn('openPhase',step?'Investigation':'All lessons',phase.id)+action('pin',c.pinned?'★ Bookmarked':'☆ Bookmark')+action('journal','Notes')+
    action('highlight','Highlight')+action('smaller','A−')+action('larger','A+')+action('width','Width')+
    lessonTools(c)+action('review',c.stage==='Review'?'Remove from review':'Review later')+
    action('studied',c.studied?'Studied · Undo':'Mark as studied')+'</div></details>'+
    (j+1<items.length?btn('lesson','Next →',items[j+1].id):btn('openPhase','Finish',phase.id))+'</div></nav>';
- show(lessonTitle(c),bar+'<div class="reader focus">'+
+ show(step?step.question:lessonTitle(c),bar+'<div class="reader focus">'+
  '<div id="clipHint" role="status"></div>'+(c.summary?'<details><summary>TL;DR</summary>'+c.summary.map(x=>'<p>'+inline(x)+'</p>').join('')+'</details>':'')+
  fieldPanel(c)+'<div class="lessonBody">'+lessonContent(c)+'</div>'+fieldCheck(c)+cyberLab(c)+
  '<details class="annotations"><summary>My notes & highlights</summary><label>Personal notes<textarea id="journal">'+esc(c.journal)+'</textarea></label><div id="clips"></div></details>'+
