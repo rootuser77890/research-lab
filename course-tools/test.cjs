@@ -6,6 +6,7 @@ const context=vm.createContext({fixture:fs.readFileSync("labs/events.csv","utf8"
 for(const file of ['cyber','linux','systems','field','study','script']) vm.runInContext(fs.readFileSync(file+'.js','utf8'),context,{filename:file})
 vm.runInContext(`
 assert.match($('#page').innerHTML,/Start with the evidence/)
+assert.ok($('#page').innerHTML.indexOf('FIELD LABS')>$('#page').innerHTML.lastIndexOf('phaseCard'))
 assert.doesNotMatch($('#page').innerHTML,/Reference archive/)
 hydrateCyber(db)
 assert.equal(db.cards.length,85)

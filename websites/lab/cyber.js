@@ -168,8 +168,10 @@ function cyberPanel(t,p){
  if(cyberArchived(t.id))return '<div class="card phasePanel">Reference archive '+btn('topic','Return to practical course',cyberId)+'</div>'
  if(t.id!==cyberId)return ''
  const launch=(!p||p.id==='cyber-01')&&by(linuxCard)?'<section class="linuxLaunch"><div><small>INTERACTIVE MODULE · 01</small><h2>'+esc(lessonTitle(by(linuxCard)))+'</h2><p>Investigate a delayed alert in six guided terminal exercises.</p></div>'+btn('lesson','Open module →',linuxCard)+'</section>':''
- if(p)return launch
- return launch+'<section class="card phasePanel cyberGuide">'+
+ return launch
+}
+function fieldLabs(){
+ return '<section class="card phasePanel cyberGuide">'+
  '<small>FIELD LABS · 12 PHASES</small><h2>Start with the evidence</h2><p>Download and extract the kit once. Begin with Linux in Phase 01 or try the browser incident first. Use the assessment to find gaps before revisiting familiar material.</p>'+
  cyberLinks()+'<details><summary>How to demonstrate mastery</summary><p>Suggested split: 20% concepts, 60% practical work, 10% independent research and 10% assessment. Aim for 80% on the phase check, then reproduce the project without the walkthrough.</p><p>Give yourself 25 points each for reproducible steps, correct evidence, justified conclusions and a limitation or alternative explanation. Record the total as your external score. Practice scores and studied status stay separate.</p></details>'+
  '</section>'

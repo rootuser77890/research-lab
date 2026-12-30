@@ -488,6 +488,7 @@ function render(){
  else out+='<div class="empty">No matches here. '+(q||filter?btn('clear','Clear filters'):btn('add','Add to library'))+'</div>';
  if(isTopics&&!canvas&&cards.length)out+=`<div class="toolbar"><h2>${q?'Matching cards':'From the archive'}</h2></div><div class="strip">${(q?cards:cards.slice().reverse()).slice(0,q?cards.length:6).map(c=>`<div class="row"><div class="tile ${c.kind}">${icon(c.kind)}</div>${btn('read',esc(c.name),c.id,'plain')}<span class="muted">${esc(by(by(c.t).s).name)}</span>${btn('read','View',c.id)}</div>`).join('')}</div>`;
  if(view==='library'&&db.subjects.some(s=>s.sample))out+=`<p class="hint">Starter examples are included in this library. ${btn('samples','Remove examples')}</p>`;
+ if(topic?.id===cyberId&&!canvas)out+=fieldLabs();
  $('#page').innerHTML=out;
  if(canvas&&cards.length)wire(cards);
 }
