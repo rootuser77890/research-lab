@@ -3,7 +3,7 @@ process.chdir(require('node:path').join(__dirname,'../websites/lab'))
 const old={subjects:[{id:'s',name:'Lab',color:1}],topics:[{id:'original',s:'s',name:'Cybersecurity Study',tags:[],phases:Array.from({length:18},(_,i)=>({id:'p'+i,name:'Legacy '+i}))}],cards:[{id:'first',t:'original',name:'History',kind:'note',lessonPhase:'p0',tags:[],studied:true,journal:'keep'}],edges:[],positions:{}}
 const nodes={},document={documentElement:{dataset:{}},addEventListener(){},querySelectorAll(){return []},querySelector(q){return nodes[q]??={value:'',classList:{toggle(){},add(){},remove(){}},setAttribute(){},addEventListener(){},style:{},showModal(){},close(){}}}}
 const context=vm.createContext({fixture:fs.readFileSync("labs/events.csv","utf8").replaceAll("\r","").trim(),document,window:{jspdf:require('./../websites/lab/jspdf.umd.min.js'),addEventListener(){},scrollTo(){}},location:{hash:'#topic/cyber-practical'},history:{},localStorage:{getItem:k=>k==='research-v1'?JSON.stringify(old):null},console,assert,old,URL,setTimeout,clearTimeout})
-for(const file of ['cyber','linux','systems','field','study','script']) vm.runInContext(fs.readFileSync(file+'.js','utf8'),context,{filename:file})
+for(const file of ['cyber','linux','systems','practicum','field','study','script']) vm.runInContext(fs.readFileSync(file+'.js','utf8'),context,{filename:file})
 vm.runInContext(`
 assert.match($('#page').innerHTML,/Start with the evidence/)
 assert.ok($('#page').innerHTML.indexOf('FIELD LABS')>$('#page').innerHTML.lastIndexOf('phaseCard'))
@@ -26,7 +26,7 @@ for(const phase of by(cyberId).phases){
  assert.ok(page.indexOf('PHASE PROJECT')>page.indexOf('YouTube videos'))
  assert.doesNotMatch(page,/How to demonstrate mastery|Reference archive|Phase overview/)
  assert.match(page,/Edit phase/)
- if(phase.id==='cyber-01')assert.match(page,/Open module →/)
+ if(['cyber-01','cyber-02','cyber-03'].includes(phase.id))assert.match(page,/Open module →/)
  assess(phase.id)
  assert.equal(($('#inside').innerHTML.match(/<fieldset>/g)||[]).length,items.length)
  for(const c of items){
@@ -46,6 +46,49 @@ for(const phase of by(cyberId).phases){
  }
 }
 const first=by('cyber-01-01'), second=by('cyber-01-02')
+assert.equal(workbookIds.length,20)
+assert.match(practiceRun(7,'address 190',{}),/hosts .129 to .190/)
+assert.match(practiceRun(7,'route 10 70',{}),/Different prefixes/)
+assert.match(packetFilter('udp.port == 53'),/^2 of 2/)
+assert.match(packetFilter('dns.flags.response == 1'),/^1 of 2/)
+assert.match(packetFilter('tcp'),/^0 of 2/)
+assert.match(packetFilter('dns.id == 0x1234'),/^2 of 2/)
+for(let i=6;i<20;i++){
+ const c=by(workbookIds[i]),m=systemModules[i],html=linuxWorkbook(c),sim={}
+ assert.equal(systemIndex(c),i)
+ assert.equal(m.tasks.length,6)
+ assert.equal(m.exam.length,5)
+ for(const [q,options,correct,why] of m.exam){
+  assert.ok(q&&options[correct]&&why)
+  assert.equal(new Set(options).size,3)
+ }
+ assert.equal((html.match(/data-section-tab=/g)||[]).length,3)
+ assert.equal((html.match(/<fieldset>/g)||[]).length,5)
+ assert.ok(html.includes('linuxTerminal')&&!html.includes('undefined'))
+ for(let mode=0;mode<3;mode++)assert.match(fieldWidget(i,mode),/<table>/)
+ const rendered=lessonContent(c)
+ assert.equal((rendered.match(/data-try/g)||[]).length,i===14||i===15?7:6)
+ assert.ok(c.studyAnswer.length>3500&&!c.studyAnswer.includes('::Map'))
+ const results=m.tasks.map(t=>systemRun(i,t[2],sim))
+ if(i>=8&&i<=10)assert.deepEqual(results.map(x=>+x[0]).join(''),['221211','121111','211102'][i-8])
+ if(i===14)assert.equal(results[2],'8')
+ if(i===15)assert.match(results[3],/8 LAB01/)
+ if(i===16)assert.match(results[4],/LAB01.:8/)
+ if(i===17)assert.equal(results[4],'80')
+ if(i===18)assert.equal(results[5],'122')
+ if(i===19)assert.match(results[4],/AssertionError/)
+ const chunks=c.studyAnswer.split(labFence),saved={}
+ for(let j=1;j<chunks.length;j+=2){
+  if(/(CLI|Model|Filter|Python|Bash|PowerShell)$/.test(chunks[j-1].trim())){
+   for(const cmd of systemLines(chunks[j],i))systemRun(i,cmd,saved)
+  }
+ }
+ const original=c.studyAnswer
+ c.studyAnswer='personal lesson';hydrateCyber(db);assert.equal(c.studyAnswer,'personal lesson')
+ c.studyAnswer=stockCyberAnswer(cyberExercises[c.id],cyberUnits[i<14?1:2].goal)
+ hydrateCyber(db);assert.equal(c.studyAnswer,original)
+}
+console.log('Verified fourteen new workbooks, 84 exercises, 70 questions, 42 comparison views and upgrade behavior')
 for(let i=1;i<=5;i++){
  const c=by(cyberUnits[0].ids[i]),m=systemModules[i],html=linuxWorkbook(c)
  assert.equal((html.match(/data-section-tab=/g)||[]).length,3)

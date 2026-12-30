@@ -126,12 +126,13 @@ const traceRows=`Time,PID,Path,Operation,Result,Detail
 09:07:23.008,4820,demo.log,CreateFile,SUCCESS,Read access
 09:07:23.012,4820,demo.log,ReadFile,SUCCESS,Offset 0 Length 34
 09:07:23.015,4820,demo.log,CloseFile,SUCCESS,Handle released`
-function systemIndex(c){return cyberUnits[0].ids.indexOf(c.id)}
+function systemIndex(c){return workbookIds.indexOf(c.id)}
 function systemLines(text,i){
- if(i<4)return text.trim().split('\n')
+ if(i<4||i>=6)return text.trim().split('\n')
  return text.trim().replace(/\|\s*\n\s*/g,'| ').replace(/\{\s*\n\s*/g,'{').replace(/\n\s*\}\}/g,'}}').split('\n')
 }
 function systemRun(i,cmd,s){
+ if(i>=6)return practiceRun(i,cmd,s)
  const mod=systemModules[i]
  if(!mod)return linuxRun(cmd,s)
  const fail=msg=>{throw new Error(msg)}
@@ -208,7 +209,10 @@ function systemMaterials(c,i,m){
  }).join('')
  return '<section class="liveTimeline"><small>INTERACTIVE EXAMPLE</small><h3>'+esc(m.demo)+'</h3><p>'+esc(m.prompt)+'</p><div data-widget="'+i+'">'+fieldWidget(i)+'</div><details><summary>Interpret the result</summary><p>'+esc(m.reason)+'</p></details><button data-start="3">Try in terminal →</button></section>'+
  '<section class="materials"><h3>Study materials</h3><p>Open More → Study PDF for the full reading. Use the simulated terminal here or try the documented commands in your own training environment.</p>'+tools+
- '<div class="resourceList"><a href="labs/practice.zip" download>Practice kit ↓</a>'+(i===5?'<a download="trace.csv" href="data:text/csv;charset=utf-8,'+encodeURIComponent(traceRows)+'">Simulated trace.csv ↓</a>':'')+external(fieldRefs[i],'Reference manual')+'</div><h3>Exercise commands</h3>'+fieldTable([i>=4?'PowerShell':'Bash','Purpose'],m.tasks.map(t=>[t[2],t[0]]))+'</section>'
+   '<div class="resourceList"><a href="labs/practice.zip" download>Practice kit ↓</a>'+(i===5?'<a download="trace.csv" href="data:text/csv;charset=utf-8,'+encodeURIComponent(traceRows)+'">Simulated trace.csv ↓</a>':'')+
+   (i>=8&&i<=13?'<a href="labs/dns.pcap" download>DNS capture ↓</a>':'')+
+   (i>=13?'<a href="labs/events.csv" download>Events CSV ↓</a>':'')+
+   external(fieldRefs[i],'Reference manual')+'</div><h3>Exercise commands</h3>'+fieldTable([m.shell||(i>=4?'PowerShell':'Bash'),'Purpose'],m.tasks.map(t=>[t[2],t[0]]))+'</section>'
 }
 const systemChapters=[null,
 `## How Linux makes an access decision

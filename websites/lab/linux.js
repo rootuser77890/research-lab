@@ -249,13 +249,13 @@ const firstCommands=[
 
 function linuxWorkbook(c){
  const i=systemIndex(c),m=systemModules[i],linuxExam=m?.exam||firstExam,linuxReference=m?m.tasks.map(t=>[t[2],t[0]]):firstCommands
- const shell=i>=4?'PowerShell':'Bash'
+ const shell=m?.shell||(i>=4?'PowerShell':'Bash')
  const tabs=[[0,'Overview'],[1,'Study'],[5,'Assessment']]
  return `<div class="linuxLab">
  <nav class="labTabs" aria-label="Module sections">${tabs.map(([i,t])=>'<button data-section-tab="'+i+'" aria-pressed="'+(i===0)+'">'+t+'</button>').join('')}<button class="railToggle" aria-controls="linuxTerminal" aria-expanded="false">Terminal</button></nav><div class="notesSlot"></div>
  <div class="labGrid"><div class="labPages">
  <section data-pane="0">
- ${m?`<div class="linuxCover"><small>OPERATING SYSTEMS · ${padded(i+1)}</small><h2>${esc(m.title)}</h2><p>${esc(m.goal)}</p><div class="labFlow">${m.flow.map(v=>'<span>'+esc(v)+'</span>').join('→')}</div><button data-start="1">Start reading →</button><button data-start="3">Try the terminal</button></div><h3>Learning path</h3><div class="labSteps">${m.tasks.map(([title,desc],n)=>'<button data-start="3"><b>'+padded(n+1)+'</b><span><strong>'+esc(title)+'</strong>'+esc(desc)+'</span>→</button>').join('')}</div>`:`
+ ${m?`<div class="linuxCover"><small>${i<6?'OPERATING SYSTEMS':i<14?'NETWORKING':'PROGRAMMING & AUTOMATION'} · ${c.id.slice(-2)}</small><h2>${esc(m.title)}</h2><p>${esc(m.goal)}</p><div class="labFlow">${m.flow.map(v=>'<span>'+esc(v)+'</span>').join('→')}</div><button data-start="1">Start reading →</button><button data-start="3">Open simulator</button></div><h3>Learning path</h3><div class="labSteps">${m.tasks.map(([title,desc],n)=>'<button data-start="3" data-exercise="'+n+'"><b>'+padded(n+1)+'</b><span><strong>'+esc(title)+'</strong>'+esc(desc)+'</span>→</button>').join('')}</div>`:`
  <div class="linuxCover"><small>01 / OPERATING SYSTEMS</small><h2>Which event happened first?</h2><p>A file changed. An application failed. The alert arrived late. Use Linux to reconstruct the sequence from nine records.</p>
  <div class="labFlow"><span>events.csv</span>→<span>grep</span>→<span>sort</span>→<span>cut</span></div>
  <button data-start="1">Start reading →</button><button data-start="3">Try the terminal</button></div>
@@ -288,7 +288,7 @@ function linuxWorkbook(c){
 
  <div class="shellBox"><div><strong>${shell} · simulation</strong><button data-clear>Clear</button><button data-reset>Reset lab</button></div>
  <pre class="shellOutput" aria-live="polite">Type help or run the first command. No access to your device.</pre>
- <form class="shellLine"><label for="shellInput">${i>=4?'PS>':'$'}</label><input id="shellInput" maxlength="320" aria-label="Practice command" autocomplete="off" autocapitalize="off" spellcheck="false"><button>Run ↵</button></form></div>
+ <form class="shellLine"><label for="shellInput">${labPrompt(i)}</label><input id="shellInput" maxlength="320" aria-label="Practice command" autocomplete="off" autocapitalize="off" spellcheck="false"><button>Run ↵</button></form></div>
  <div class="dockExtras"><p class="shellFeedback" role="status"></p><div class="taskPrompt" aria-live="polite"></div><details><summary>Command reference · insert an example</summary>
  ${linuxReference.map(([cmd,why],n)=>'<button data-insert="'+n+'"><code>'+esc(cmd)+'</code> '+why+'</button>').join('')}</details>
  <p>Only the listed commands and guided pipelines are simulated. No programs run on your device. Progress in this terminal lasts until you close the lesson.</p></div>
@@ -323,7 +323,7 @@ function mountLinux(c){
   dock.hidden=!open
   lab.classList.toggle('hasTerminal',open)
   toggle.setAttribute('aria-expanded',String(open))
-  toggle.textContent=open?'Hide terminal':'Terminal'
+  toggle.textContent=i>=6?(open?'Hide lab':'Show lab'):(open?'Hide terminal':'Terminal')
   if(anchor)pages.scrollTop+=anchor.getBoundingClientRect().top-before
  }
  function pane(n){
@@ -359,6 +359,10 @@ function mountLinux(c){
    for(const cmd of systemLines(b.closest('.fieldCode').querySelector('pre').textContent,i).filter(Boolean))if(!run(cmd))break
   }
   if(d.start!==undefined||d.sectionTab!==undefined)pane(Number(d.start??d.sectionTab))
+  if(d.exercise!==undefined){
+   input.value=tasks[Number(d.exercise)][2]
+   feedback.textContent='Example loaded. Run earlier setup steps first if needed.'
+  }
   if(d.insert!==undefined||d.hint!==undefined){
    input.value=d.hint!==undefined?tasks[task][2]:commands[d.insert][0]
    input.focus()
@@ -370,7 +374,7 @@ function mountLinux(c){
  }
  function run(cmd){
   if(!cmd)return
-  history.textContent+=(i>=4?'\nPS> ':'\n$ ')+cmd+'\n'
+  history.textContent+='\n'+labPrompt(i)+' '+cmd+'\n'
   try{
    const output=systemRun(i,cmd,state)
    history.textContent+=output

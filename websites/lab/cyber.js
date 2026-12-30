@@ -147,7 +147,7 @@ function hydrateCyber(data){
   t.phases.push(phase)
   ids.forEach((id,j)=>{
    const m=cyberPad(j+1),x=cyberExercises[id]
-   const studyAnswer=i===0?fieldText(j):stockCyberAnswer(x,goal)
+   const studyAnswer=i===0?fieldText(j):systemModules[workbookIds.indexOf(id)]?.answer||stockCyberAnswer(x,goal)
    data.cards.push({id,t:t.id,lessonPhase:phase.id,kind:'note',name:'Phase '+n+' · '+m+' — '+(id===linuxCard?linuxTitle:x.title),body:x.concept,studyAnswer,tags:['phase'+n,'lesson'+m]})
   })
  })
@@ -167,8 +167,12 @@ function cyberProject(t,p){
 function cyberPanel(t,p){
  if(cyberArchived(t.id))return '<div class="card phasePanel">Reference archive '+btn('topic','Return to practical course',cyberId)+'</div>'
  if(t.id!==cyberId)return ''
- const launch=(!p||p.id==='cyber-01')&&by(linuxCard)?'<section class="linuxLaunch"><div><small>INTERACTIVE MODULE · 01</small><h2>'+esc(lessonTitle(by(linuxCard)))+'</h2><p>Investigate a delayed alert in six guided terminal exercises.</p></div>'+btn('lesson','Open module →',linuxCard)+'</section>':''
- return launch
+ const n=p?['cyber-01','cyber-02','cyber-03'].indexOf(p.id):0
+ if(n<0)return ''
+ const item=by(cyberUnits[n].ids[0])
+ if(!item||item.t!==t.id)return ''
+ const goal=['Investigate a delayed alert in six guided terminal exercises.','Follow a frame through a simulated switch and discover how local delivery works.','Turn an unsorted event log into a reproducible timeline using Bash.'][n]
+ return '<section class="linuxLaunch"><div><small>INTERACTIVE MODULE · '+padded(n+1)+'</small><h2>'+esc(lessonTitle(item))+'</h2><p>'+goal+'</p></div>'+btn('lesson','Open module →',item.id)+'</section>'
 }
 function fieldLabs(){
  return '<section class="card phasePanel cyberGuide">'+

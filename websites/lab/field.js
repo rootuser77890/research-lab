@@ -306,12 +306,21 @@ In the illustrated trace, PID 4820 obtained 34 bytes from demo.log at offset zer
 ]
 const fieldRefs=["https://www.gnu.org/software/coreutils/manual/html_node/File-permissions.html","https://www.gnu.org/software/coreutils/manual/html_node/sort-invocation.html","https://man7.org/linux/man-pages/man1/ps.1.html","https://man7.org/linux/man-pages/man1/journalctl.1.html","https://learn.microsoft.com/en-us/sysinternals/downloads/process-explorer","https://learn.microsoft.com/en-us/sysinternals/downloads/procmon"]
 const labFence=String.fromCharCode(96).repeat(3)
+fieldRefs.push(...practiceRefs)
+compilePractice()
 function fieldText(i,legacy=false){
  const source=legacy?fieldGuides[i]:i===0?linuxIntro+fieldGuides[0]+'\n'+linuxOutro:
   systemChapters[i]+'\n'+fieldGuides[i].replace('timeline above','timeline below').replace('calculator above','calculator below').replace('matcher above','matcher below').replace('trace above','trace below')
  return source.replace(/^::(\w+)$/gm,'$1\n'+labFence).replace(/^::$/gm,labFence)+'\n## Further reading\n'+fieldRefs[i]
 }
 function upgradeGuides(data){
+ for(const c of data.cards){
+  if(c.t!==cyberId)continue
+  const i=systemIndex(c)
+  if(i<6)continue
+  const unit=cyberUnits[i<14?1:2]
+  if(c.studyAnswer===stockCyberAnswer(cyberExercises[c.id],unit.goal))c.studyAnswer=systemModules[i].answer
+ }
  for(const [j,id] of cyberUnits[0].ids.entries()){
   const c=data.cards.find(item=>item.id===id&&item.t===cyberId)
   if(!c)continue
@@ -334,6 +343,7 @@ function fieldTable(head,rows){
  return '<div class="fieldScroll"><table><thead><tr>'+head.map(v=>'<th>'+esc(v)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'
 }
 function fieldWidget(i,mode=0){
+ if(i>=6)return '<div class="modes">'+practiceModes[i-6].map((v,n)=>'<button type="button" aria-pressed="'+(mode===n)+'" data-mode="'+n+'">'+esc(v)+'</button>').join('')+'</div>'+practiceTable(i,mode)
  const toggle=labels=>'<div class="modes">'+labels.map((v,n)=>'<button type="button" aria-pressed="'+(mode===n)+'" data-mode="'+n+'">'+esc(v)+'</button>').join('')+'</div>'
  if(i===0||i===3){
   const events=[...labEvents]
@@ -363,18 +373,18 @@ function fieldPanel(c){
  '<details><summary>Jump to a section</summary><div class="fieldNav">'+[...(c.studyAnswer||c.body||'').matchAll(/^## (.+)$/gm)].map((m,n)=>'<button data-section="'+n+'">'+esc(m[1])+'</button>').join('')+'</div></details></section>'
 }
 function fieldReader(c){
- const i=cyberUnits[0].ids.indexOf(c.id)
+ const i=systemIndex(c)
  const text=c.studyAnswer||c.body||''
  const chunks=text.split(labFence)
  return '<div class="fieldText">'+chunks.map((s,n)=>{
   if(n%2){
    const label=chunks[n-1].trim().split('\n').at(-1)
-   const kind=['Map','Output','Bash','PowerShell'].includes(label)?label:'Example'
-     const run=i>=0&&['Bash','PowerShell'].includes(kind)?'<button type="button" data-try>Run in terminal</button>':''
+   const kind=['Map','Output','Bash','PowerShell','Python','Filter','Model','CLI','Local'].includes(label)?label:'Example'
+   const run=i>=0&&['Bash','PowerShell','Python','Filter','Model','CLI'].includes(kind)?'<button type="button" data-try>'+(i>=6?'Try in simulator':'Run in terminal')+'</button>':''
      return '<div class="fieldCode"><div>'+esc(kind)+run+'<button type="button" data-copy>Copy</button></div><pre>'+esc(s.trimEnd().replace(/^\n/,''))+'</pre></div>'
   }
   if(i>=0&&s.endsWith(fieldRefs[i]))return markdown(s.slice(0,-fieldRefs[i].length))+external(fieldRefs[i],'Read the original documentation')
-  return markdown(s.replace(/^(Bash|PowerShell|Output|Map)\n$/m,(v,_,pos)=>pos+v.length===s.length?'':v))
+  return markdown(s.replace(/(?:^|\n)(Bash|PowerShell|Output|Map|Python|Filter|Model|CLI|Local)\n$/,''))
  }).join('')+'</div>'
 }
 function fieldCheck(c){
