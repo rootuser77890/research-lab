@@ -20,11 +20,11 @@ assert.match($('#page').innerHTML,/Start with the evidence/)
 assert.ok($('#page').innerHTML.indexOf('FIELD LABS')>$('#page').innerHTML.lastIndexOf('phaseCard'))
 assert.doesNotMatch($('#page').innerHTML,/Reference archive/)
 hydrateCyber(db)
-assert.equal(db.cards.length,85)
+assert.equal(db.cards.length,90)
 assert.equal(db.topics.length,2)
 assert.equal(JSON.stringify(db.cards[0]),JSON.stringify(old.cards[0]))
-assert.equal(courseCards().length,84)
-assert.equal(new Set(db.cards.map(c=>c.id)).size,85)
+assert.equal(courseCards().length,89)
+assert.equal(new Set(db.cards.map(c=>c.id)).size,90)
 assert.equal(cyberUnits.map(u=>u.ids.length).join(','),'6,8,6,6,6,8,7,9,8,8,6,6')
 for(const [phase,cmd,expected] of [
  [4,'decode QQ==','A'],[5,'edit editor other','Deny'],[6,'port true','Rejected'],
@@ -43,20 +43,23 @@ for(const phase of by(cyberId).phases){
  assert.doesNotMatch(page,/How to demonstrate mastery|Reference archive|Phase overview/)
  assert.match(page,/Edit phase/)
  if(phase.id==='cyber-01'){
-  assert.equal(foundations.length,11)
-  assert.equal((page.match(/class="conceptModel"/g)||[]).length,11)
-  assert.doesNotMatch(page,/Start investigating|Follow the evidence/)
-  let last=-1
-  for(const [i,t] of foundations.entries()){
-   assert.ok(page.indexOf(t.title)>last)
-   last=page.indexOf(t.title)
-   assert.equal(t.choices.length,3)
-   for(let j=0;j<3;j++)assert.ok(foundationResult(i,j))
+  assert.equal(items.map(c=>c.id).join(),foundationOrder.join())
+  assert.match(page,/Open module →/)
+  assert.doesNotMatch(page,/conceptModel|caseReading/)
+  for(const c of items){
+   const i=systemIndex(c),html=linuxWorkbook(c),m=systemModules[i]
+   assert.match(html,/Practice command/)
+   assert.equal((html.match(/data-section-tab=/g)||[]).length,3)
+   if(m?.foundation===undefined)continue
+   const state={}
+   assert.equal(m.tasks.length,6)
+   const results=m.tasks.map(t=>systemRun(i,t[2],state))
+   assert.equal(m.exam.length,5)
+   assert.equal((lessonContent(c).match(/data-try/g)||[]).length,6)
+   if(m.foundation===8)assert.ok(results[3].indexOf('Modified')<results[3].indexOf('Error'))
+   if(m.foundation===4)assert.match(results[5],/reviewed/)
+   assert.ok(!html.includes('undefined'))
   }
-  assert.ok(foundationResult(10,0).indexOf('Modified')<foundationResult(10,0).indexOf('Error'))
-  assert.ok(foundationResult(10,1).indexOf('Modified')>foundationResult(10,1).indexOf('Error'))
-  assert.match(phasePage(phase.id,'RAM'),/How computers work/)
-  assert.match(phasePage(phase.id,'linux'),/lessonItem/)
  }else assert.match(page,/Open module →/)
  assess(phase.id)
  assert.equal(($('#inside').innerHTML.match(/<fieldset>/g)||[]).length,items.length)
@@ -77,7 +80,7 @@ for(const phase of by(cyberId).phases){
  }
 }
 const first=by('cyber-01-01'), second=by('cyber-01-02')
-assert.equal(workbookIds.length,84)
+assert.equal(workbookIds.length,89)
 assert.match(practiceRun(7,'address 190',{}),/hosts .129 to .190/)
 assert.match(practiceRun(7,'route 10 70',{}),/Different prefixes/)
 assert.match(packetFilter('udp.port == 53'),/^2 of 2/)
@@ -191,7 +194,7 @@ assert.equal(guided.report.get('with-header.csv').length,9)
 assert.equal(lines.find(([cmd])=>cmd==='echo $?')[1],'1')
 console.log('Simulated',lines.length,'commands from the study guide')
 assert.match(fieldWidget(1,'000'),/000 · ----------/)
-console.log('Verified 84 lessons, PDFs, phase pages, migration and archive isolation')
+console.log('Verified 89 lessons, PDFs, phase pages, migration and archive isolation')
 `,context)
 const p=fs.readFileSync('labs/dns.pcap')
 let offset=24

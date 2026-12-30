@@ -255,8 +255,8 @@ function linuxWorkbook(c){
  <nav class="labTabs" aria-label="Module sections">${tabs.map(([i,t])=>'<button data-section-tab="'+i+'" aria-pressed="'+(i===0)+'">'+t+'</button>').join('')}<button class="railToggle" aria-controls="linuxTerminal" aria-expanded="false">Terminal</button></nav><div class="notesSlot"></div>
  <div class="labGrid"><div class="labPages">
  <section data-pane="0">
- ${m?`<div class="linuxCover"><small>${i>=20?esc(cyberUnits[m.phase-1].name.toUpperCase()):i<6?'OPERATING SYSTEMS':i<14?'NETWORKING':'PROGRAMMING & AUTOMATION'} · ${c.id.slice(-2)}</small><h2>${esc(m.title)}</h2><p>${esc(m.goal)}</p><div class="labFlow">${m.flow.map(v=>'<span>'+esc(v)+'</span>').join('→')}</div><button data-start="1">Start reading →</button><button data-start="3">Open simulator</button></div><h3>Learning path</h3><div class="labSteps">${m.tasks.map(([title,desc],n)=>'<button data-start="3" data-exercise="'+n+'"><b>'+padded(n+1)+'</b><span><strong>'+esc(title)+'</strong>'+esc(desc)+'</span>→</button>').join('')}</div>`:`
- <div class="linuxCover"><small>01 / OPERATING SYSTEMS</small><h2>Which event happened first?</h2><p>A file changed. An application failed. The alert arrived late. Use Linux to reconstruct the sequence from nine records.</p>
+ ${m?`<div class="linuxCover"><small>${i>=20?esc(cyberUnits[m.phase-1].name.toUpperCase()):i<6?'OPERATING SYSTEMS':i<14?'NETWORKING':'PROGRAMMING & AUTOMATION'} · ${foundationOrder.includes(c.id)?padded(foundationOrder.indexOf(c.id)+1):c.id.slice(-2)}</small><h2>${esc(m.title)}</h2><p>${esc(m.goal)}</p><div class="labFlow">${m.flow.map(v=>'<span>'+esc(v)+'</span>').join('→')}</div><button data-start="1">Start reading →</button><button data-start="3">Open simulator</button></div><h3>Learning path</h3><div class="labSteps">${m.tasks.map(([title,desc],n)=>'<button data-start="3" data-exercise="'+n+'"><b>'+padded(n+1)+'</b><span><strong>'+esc(title)+'</strong>'+esc(desc)+'</span>→</button>').join('')}</div>`:`
+ <div class="linuxCover"><small>04 / OPERATING SYSTEMS</small><h2>Which event happened first?</h2><p>A file changed. An application failed. The alert arrived late. Use Linux to reconstruct the sequence from nine records.</p>
  <div class="labFlow"><span>events.csv</span>→<span>grep</span>→<span>sort</span>→<span>cut</span></div>
  <button data-start="1">Start reading →</button><button data-start="3">Try the terminal</button></div>
  <h3>Choose your starting point</h3>
@@ -264,7 +264,7 @@ function linuxWorkbook(c){
  <p>No previous Linux experience required. Browser practice works without installation. For real commands, follow the Ubuntu setup in Study.</p>`}</section>
  <section data-pane="1" hidden>
  <details class="studyIndex"><summary>In this lesson</summary><div></div></details>
- <div class="studySlot"></div>
+ ${foundationIntro(c)}<div class="studySlot"></div>${foundationNext(c)}
  ${m?systemMaterials(c,i,m):`<section class="liveTimeline"><small>WORKED EXAMPLE</small><h3>One log, two timelines</h3><p>Start in file order. Locate Modified and Error. Choose Event time, then Arrival time. Watch how their relative positions change. LAB02 is excluded here.</p>
  <div data-widget="0">${fieldWidget(0)}</div>
  <div class="fieldCode"><div>Bash<button data-try>Run in terminal</button><button data-copy>Copy</button></div><pre>${esc(linuxTasks[3][2])}</pre></div>
@@ -323,7 +323,7 @@ function mountLinux(c){
   dock.hidden=!open
   lab.classList.toggle('hasTerminal',open)
   toggle.setAttribute('aria-expanded',String(open))
-  toggle.textContent=i>=6?(open?'Hide lab':'Show lab'):(open?'Hide terminal':'Terminal')
+  toggle.textContent=i>=6&&m?.foundation===undefined?(open?'Hide lab':'Show lab'):(open?'Hide terminal':'Terminal')
   if(anchor)pages.scrollTop+=anchor.getBoundingClientRect().top-before
  }
  function pane(n){

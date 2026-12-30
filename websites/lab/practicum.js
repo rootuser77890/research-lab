@@ -440,6 +440,8 @@ const practiceModes=[
  ['Original','Reversed','Negative control']
 ]
 function practiceTable(i,n){
+ const t=foundations[systemModules[i]?.foundation]
+ if(t)return fieldTable(["Scenario","Result"],[[t.choices[n],t.results[n]]])
  if(i>=20){
   const {records,options}=systemModules[i]
   return fieldTable(['Observation','Possible decisions'],[[records[n][0],options.join(' / ')]])
@@ -510,6 +512,7 @@ function compilePractice(){
  })
 }
 function labPrompt(i){
+ if(systemModules[i]?.foundation!==undefined)return "$"
  if(i>=20)return '>'
  if(i===4||i===5||i===18)return 'PS>'
  if(i===16||i===17||i===19)return '>>>'

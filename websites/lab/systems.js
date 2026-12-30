@@ -132,6 +132,7 @@ function systemLines(text,i){
  return text.trim().replace(/\|\s*\n\s*/g,'| ').replace(/\{\s*\n\s*/g,'{').replace(/\n\s*\}\}/g,'}}').split('\n')
 }
 function systemRun(i,cmd,s){
+ if(systemModules[i]?.foundation!==undefined)return foundationRun(systemModules[i],cmd,s)
  if(i>=6)return practiceRun(i,cmd,s)
  const mod=systemModules[i]
  if(!mod)return linuxRun(cmd,s)

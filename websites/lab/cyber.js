@@ -137,7 +137,7 @@ function stockCyberAnswer(x,goal){
  return ['## How it works',x.concept,'## Lab setup',setup,'## Guided practice',fence,x.demo,fence,'## Your investigation',x.challenge,'## Evidence to save','Record your observation and one limitation. '+goal,'## Check your reasoning',x.result].join('\n')
 }
 function hydrateCyber(data){
- if(data.topics.some(t=>t.id===cyberId))return upgradeGuides(data)
+ if(data.topics.some(t=>t.id===cyberId)){upgradeGuides(data);return addFoundations(data)}
  const old=data.topics.find(t=>/^cybersecurity study$/i.test(t.name.trim())&&t.phases?.length)
  if(!old||data.topics.some(t=>t.id===cyberId))return
  const t={id:cyberId,name:'Cybersecurity Study · Practical',s:old.s,tags:[],archiveId:old.id,phases:[]}
@@ -151,6 +151,7 @@ function hydrateCyber(data){
    data.cards.push({id,t:t.id,lessonPhase:phase.id,kind:'note',name:'Phase '+n+' · '+m+' — '+(id===linuxCard?linuxTitle:x.title),body:x.concept,studyAnswer,tags:['phase'+n,'lesson'+m]})
   })
  })
+ addFoundations(data)
 }
 function cyberArchived(id){return !!id&&db.topics.find(t=>t.id===cyberId)?.archiveId===id}
 function cyberLinks(){
@@ -170,9 +171,9 @@ function cyberPanel(t,p){
  const n=p?cyberUnits.findIndex((u,k)=>p.id==='cyber-'+cyberPad(k+1)):0
  if(n<0)return ''
  if(!p)return '<section class="linuxLaunch"><div><small>PHASE 01 · FOUNDATIONS</small><h2>How does a computer run a program?</h2><p>Follow a draft from memory to disk, then learn to diagnose a failed service.</p></div>'+btn('openPhase','Explore foundations →','cyber-01')+'</section>'
- const item=by(cyberUnits[n].ids[0])
+ const item=by(n===0?foundationOrder[0]:cyberUnits[n].ids[0])
  if(!item||item.t!==t.id)return ''
- const goal=['Investigate a delayed alert in six guided terminal exercises.','Follow a frame through a simulated switch and discover how local delivery works.','Turn an unsorted event log into a reproducible timeline using Bash.'][n]||cyberExercises[item.id].concept
+ const goal=['Start with CPU, memory and storage, then follow a program through Linux and Windows.','Follow a frame through a simulated switch and discover how local delivery works.','Turn an unsorted event log into a reproducible timeline using Bash.'][n]||cyberExercises[item.id].concept
  return '<section class="linuxLaunch"><div><small>INTERACTIVE MODULE · '+padded(n+1)+'</small><h2>'+esc(lessonTitle(item))+'</h2><p>'+goal+'</p></div>'+btn('lesson','Open module →',item.id)+'</section>'
 }
 function fieldLabs(){

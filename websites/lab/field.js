@@ -309,6 +309,7 @@ const labFence=String.fromCharCode(96).repeat(3)
 fieldRefs.push(...practiceRefs)
 compilePractice()
 compileCases()
+compileFoundations()
 function fieldText(i,legacy=false){
  const source=legacy?fieldGuides[i]:i===0?linuxIntro+fieldGuides[0]+'\n'+linuxOutro:
   systemChapters[i]+'\n'+fieldGuides[i].replace('timeline above','timeline below').replace('calculator above','calculator below').replace('matcher above','matcher below').replace('trace above','trace below')
@@ -318,7 +319,7 @@ function upgradeGuides(data){
  for(const c of data.cards){
   if(c.t!==cyberId)continue
   const i=systemIndex(c)
-  if(i<6)continue
+  if(i<6||systemModules[i]?.foundation!==undefined)continue
   const unit=cyberUnits.find(u=>u.ids.includes(c.id))
   if(c.studyAnswer===stockCyberAnswer(cyberExercises[c.id],unit.goal))c.studyAnswer=systemModules[i].answer
  }
@@ -363,14 +364,14 @@ function fieldWidget(i,mode=0){
 function fieldPanel(c){
  const x=cyberExercises[c.id]
  if(!x)return ''
- const i=cyberUnits[0].ids.indexOf(c.id)
+ const i=foundationOrder.includes(c.id)?systemIndex(c):-1
  const prompts=['Sort by both clocks. Does the modification move past the error?','Toggle permissions to give the group read access. Can you make 640?','Step through the life of a child process. Which number stays the same?','Compare the health checks with the restart times.','Compare process identities across two observations.','Filter by process. Who actually obtained bytes?']
  const setup=x.tools.map(k=>{
   const [name,url,guide]=cyberTools[k]
   return '<details><summary>'+esc(name)+' · setup</summary><p>'+esc(guide)+'</p>'+external(url,k==='desk'?'Open sample':'Official guide')+'</details>'
  }).join('')
  return '<section class="fieldPanel"><div class="fieldTop"><strong>LAB TOOLS</strong><a href="labs/practice.zip" download>Practice files ↓</a>'+ (i>=0?external(fieldRefs[i],'Reference'):'')+'</div>'+setup+
- (i>=0?'<details class="sim"><summary>Try in browser · '+['Timeline','Permission calculator','Process tree','Event filter','Process comparison','File trace'][i]+'</summary><p>'+prompts[i]+'</p><div data-widget="'+i+'">'+fieldWidget(i)+'</div><small>Simulated data · no commands run on your device</small></details>':'')+
+ (i>=0?'<details class="sim"><summary>Try in browser · '+(['Timeline','Permission calculator','Process tree','Event filter','Process comparison','File trace'][i]??'Training model')+'</summary><p>'+esc(prompts[i]||systemModules[i]?.prompt)+'</p><div data-widget="'+i+'">'+fieldWidget(i)+'</div><small>Simulated data · no commands run on your device</small></details>':'')+
  '<details><summary>Jump to a section</summary><div class="fieldNav">'+[...(c.studyAnswer||c.body||'').matchAll(/^## (.+)$/gm)].map((m,n)=>'<button data-section="'+n+'">'+esc(m[1])+'</button>').join('')+'</div></details></section>'
 }
 function fieldReader(c){
@@ -381,7 +382,7 @@ function fieldReader(c){
   if(n%2){
    const label=chunks[n-1].trim().split('\n').at(-1)
    const kind=['Map','Output','Bash','PowerShell','Python','Filter','Model','CLI','Local'].includes(label)?label:'Example'
-   const run=i>=0&&['Bash','PowerShell','Python','Filter','Model','CLI'].includes(kind)?'<button type="button" data-try>'+(i>=6?'Try in simulator':'Run in terminal')+'</button>':''
+   const run=i>=0&&['Bash','PowerShell','Python','Filter','Model','CLI'].includes(kind)?'<button type="button" data-try>'+(i>=6&&systemModules[i]?.foundation===undefined?'Try in simulator':'Run in terminal')+'</button>':''
      return '<div class="fieldCode"><div>'+esc(kind)+run+'<button type="button" data-copy>Copy</button></div><pre>'+esc(s.trimEnd().replace(/^\n/,''))+'</pre></div>'
   }
   if(i>=0&&s.endsWith(fieldRefs[i]))return markdown(s.slice(0,-fieldRefs[i].length))+external(fieldRefs[i],'Read the original documentation')

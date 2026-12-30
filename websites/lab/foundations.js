@@ -135,38 +135,144 @@ const applications=[
  ['Two Notepad processes are visible. Which one actually read the sample?','Match the path, time and PID of a successful ReadFile to the process instance. A window title alone is insufficient.'],
  ['What result would weaken the idea that the edited configuration caused the failure?','Evidence that the failing service instance read a different, unchanged configuration would weaken that explanation. Check the exact file identity and deployed version before assigning cause.']
 ]
-function foundationResult(i,n){
- if(i!==10)return foundations[i].results[n]
- const key=n===1?1:0
- return practiceCSV.filter(r=>r[2]==='LAB01'&&(n!==2||r[3]==='Monitor')).sort((a,b)=>a[key].localeCompare(b[key])).map(r=>r[key]+'  '+r[4]).join('\n')
+
+// Preserve existing IDs so annotations and linked chats follow their topics.
+const foundationOrder=['cpu','os','paths','01','files','02','03','04','logs','05','06'].map(k=>'cyber-01-'+k)
+const foundationLabs={
+ 0:`lscpu|Architecture: x86_64 · CPU(s): 4|Identify the processor|Four logical CPUs describe scheduling capacity. This number alone tells you neither the clock speed nor how many physical cores are present.
+free -m|Mem: total 8192 · available 5100 MiB|Measure working memory|Available memory is an estimate of what new applications can use without swapping. Some memory used for caching is reclaimable.
+df -h .|Filesystem /dev/vda1 · Size 64G · Avail 40G|Check persistent space|The dot selects the filesystem containing the current directory. Forty gigabytes of free storage cannot substitute directly for the working memory measured above.
+printf A | wc -c|1|Count one byte|printf supplies one letter without a trailing newline. The byte count describes the encoded data rather than the memory overhead of a running editor.
+printf € | wc -c|3|Measure UTF-8 bytes|The euro sign occupies three bytes in this UTF-8 environment. A character count and a byte count can disagree even for a single visible symbol.
+printf € | wc -m|1|Count characters|A UTF-8 locale lets wc interpret those bytes as one character. Compare this with the previous output before reasoning about a file size.`,
+ 1:`uname -s|Linux|Name the kernel|The kernel name identifies the interface used by applications. Many distributions share this name while supplying different user environments.
+whoami|ari|Identify the caller|The effective user is one part of an access decision. Group membership and the requested operation also matter.
+ls -l draft.txt|-r--r--r-- 1 ari study 12 Jan 12 10:00 draft.txt|Inspect file metadata|The first r indicates that the owner can read. The missing w means that an ordinary owner cannot directly write under the current mode.
+cat draft.txt|first draft|Read the contents|The shell starts cat. The program opens the file and transfers the bytes it reads to standard output. The resulting text is visible in the terminal.
+test -w draft.txt|(no output)|Ask whether writing is permitted|The test command communicates through an exit status. It checks access without attempting to modify your draft.
+echo $?|1|Read the previous status|Immediately after a false test the status is one. A successful command in between would replace that status, so capture it before doing other work.`,
+ 2:`pwd|/home/ari/notes|Locate the shell|A working directory gives relative names their starting point. The current directory belongs to this shell session.
+ls|draft.txt|List the directory|The name is relative to the location just reported. A listing tells you what is named here without opening the file.
+cd ..|(no output)|Move to the parent|The shell updates its own working directory. Successful directory changes are normally silent. Verify the destination before doing anything else.
+pwd -P|/home/ari|Verify the physical path|The physical path resolves symbolic links. There are none in this small training tree, so the parent is exactly what the diagram predicts.
+ls notes|draft.txt|Resolve a relative path|The same draft is now one level below the working directory. Notice that listing another folder does not change your current location.
+cat /home/ari/notes/draft.txt|first draft|Use an absolute path|Starting at the filesystem root makes this reference independent of your current directory. It still requires permission to traverse the path.`,
+ 4:`ls|draft.txt|Inspect the starting folder|This training folder begins with a single saved file. Verify the source before preparing a destination so that similar names cannot be confused.
+mkdir work|(no output)|Create a working directory|The new directory is a separate place for derived material. Its existence alone tells you nothing about whether any files were copied.
+cp draft.txt work/draft.txt|(no output)|Make an independent copy|Two regular files now contain identical bytes. Future edits to the copy do not automatically change the original.
+diff -u draft.txt work/draft.txt|(no output)|Compare the files|With two readable inputs, an empty comparison and exit status zero indicate equal content. Metadata such as ownership may still differ.
+echo reviewed >> work/draft.txt|(no output)|Append to the copy|The shell directs the new line into the working copy. A double greater-than sign keeps the existing line and appends the new one.
+cat work/draft.txt|first draft / reviewed|Verify the result|Read the working copy and then run cat draft.txt to check the original independently. You should see the extra line only in the working version.`,
+ 8:`head -n 1 events.csv|header|Identify the clocks|Start with the names of the columns. EventUTC and ReceivedUTC have different meanings even though both use the same time format.
+grep Modified events.csv|Modified|Locate the change|The first timestamp belongs to the source. Compare it with the second to determine when the collector could have shown this event.
+grep Error events.csv|Error|Locate the parser error|Read the source and host before relating messages. Two events close together in time can still belong to separate systems.
+grep LAB01 events.csv | sort -t, -k1,1|event|Order by occurrence|The first column orders the source observations. The change appears before the parser error. These fixed-width times all refer to the same day.
+grep LAB01 events.csv | sort -t, -k2,2|receipt|Order by collection|Changing just the sort field moves the modification after the error. Preserve both clocks when explaining why an operator could see them in reverse.
+grep Monitor events.csv|Monitor|Separate health samples|A monitor observes the service at particular instants. Even a failed check followed by a successful one cannot establish the exact duration of a continuous interruption.`
 }
-function foundationPage(q,items){
- const topics=foundations.map((t,i)=>({t,i})).filter(({t})=>!q||JSON.stringify(t).toLowerCase().includes(q.toLowerCase()))
- const index=topics.map(({t,i})=>btn('jumpConcept',padded(i+1)+' · '+t.label,String(i))).join('')
- const content=topics.map(({t,i})=>`<section id="concept-${i}">
- <small>${padded(i+1)} / 11</small><h3>${esc(t.title)}</h3>
- <p>${esc(t.intro)}</p><p>${esc(t.body)}</p>
- <div class="conceptFlow">${t.flow.map(x=>'<span>'+esc(x)+'</span>').join('<b aria-hidden="true">→</b>')}</div>
- <p>${esc(t.example)}</p>
- <div class="conceptModel"><small>TRY IT · SIMULATION</small><p>${esc(t.prompt)}</p>
- <div class="row">${t.choices.map((choice,j)=>btn('tryConcept',esc(choice),i+':'+j)).join('')}</div>
- <output aria-live="polite">Choose an option to see the result.</output></div>
- ${i===10?'<details class="caseDepth"><summary>Compare your report with a worked answer</summary><p>The modification occurred at 09:03:50, 25 seconds before the parser error. The collector received it at 09:05:10, after an 80-second delay. Rollback preceded a successful check at 09:06:20. The 122 seconds between failed and healthy checks measure a sampling gap. Continuous downtime is unknown. Obtain the deployed configuration and a matching service read trace to test the cause.</p></details>':''}
- <details class="caseDepth"><summary>${esc(applications[i][0])}</summary><p>${esc(applications[i][1])}</p></details>
- <strong>${esc(t.link)}</strong>
- </section>`).join('')
- const labs=items.filter(c=>!q||matches(c,q))
- return (content?'<details class="conceptIndex"><summary>Jump to a topic · '+topics.length+'</summary><div class="row">'+index+'</div></details><div class="caseReading">'+content+'</div>':'')+
- (labs.length?'<h3>Practice labs and study PDFs</h3>'+lessonList(labs,items):'')+
- (!content&&!labs.length?'<p>No matching topics or labs.</p>':'')
+const foundationQuestions={
+ 0:['Which resource holds active working data?','RAM','SSD capacity','File extension'],
+ 1:['Which component mediates file access?','Kernel','Terminal font','Document title'],
+ 2:['Which path starts at the filesystem root?','/home/ari','./home/ari','../home/ari'],
+ 4:['Which operation creates an independent regular copy?','cp','mv','ln -s'],
+ 8:['Which field tells when the collector received a record?','ReceivedUTC','EventUTC','Source']
 }
-function tryConcept(id){
- const [i,n]=id.split(':').map(Number)
- const root=document.getElementById('concept-'+i)
- root.querySelector('output').textContent=foundationResult(i,n)
- root.querySelectorAll('[data-do="tryConcept"]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.id===id)))
+function foundationRun(m,cmd,s){
+ const n=m.foundation
+ if(cmd==='help')return m.tasks.map(t=>t[2]).join('\n')
+ const previous=s.status||0
+ s.status=0
+ if(cmd==='echo $?')return String(previous)
+ if(n===2){
+  if(cmd==='cd ..'||cmd==='cd notes'||cmd==='cd /home/ari/notes'){
+   if(cmd==='cd ..'&&s.parent||cmd==='cd notes'&&!s.parent)throw Error('Stay within the practice tree.')
+   s.parent=cmd==='cd ..'
+   return ''
+  }
+  if(cmd==='pwd'||cmd==='pwd -P')return s.parent?'/home/ari':'/home/ari/notes'
+  if(cmd==='ls')return s.parent?'notes  work':'draft.txt'
+  if(cmd==='ls notes'&&!s.parent)throw Error('Move to /home/ari first.')
+ }
+ if(n===4){
+  if(cmd==='ls')return s.folder?'draft.txt  work':'draft.txt'
+  if(cmd==='cat draft.txt')return 'first draft'
+  if(cmd==='mkdir work'){s.folder=true;return ''}
+  if(cmd==='cp draft.txt work/draft.txt'){
+   if(!s.folder)throw Error('Create work first.')
+   s.copy=['first draft'];return ''
+  }
+  if(!s.copy)throw Error('Make a working copy first.')
+  if(cmd==='echo reviewed >> work/draft.txt'){s.copy.push('reviewed');return ''}
+  if(cmd==='cat work/draft.txt')return s.copy.join('\n')
+  if(cmd==='diff -u draft.txt work/draft.txt'){
+   s.status=Number(s.copy.length>1)
+   return s.copy.slice(1).map(v=>'+'+v).join('\n')
+  }
+ }
+ const k=m.tasks.findIndex(t=>t[2]===cmd)
+ if(k<0)throw Error('Use help for the supported commands.')
+ if(n===1&&k===4)s.status=1
+ if(n===8)return linuxRun(cmd,s)
+ return m.outputs[k]==='(no output)'?'':m.outputs[k]
 }
-function jumpConcept(id){
- const target=document.getElementById('concept-'+id)
- if(target){$('.conceptIndex').open=false;target.scrollIntoView({block:'start'})}
+function compileFoundations(){
+ for(const [key,source] of Object.entries(foundationLabs)){
+  const n=Number(key),topic=foundations[n],id=foundationOrder[n],i=workbookIds.length
+  workbookIds.push(id)
+  const [question,...choices]=foundationQuestions[n]
+  const [project,report]=applications[n]
+  const m=systemModules[i]={foundation:n,phase:1,title:topic.title,goal:topic.intro,flow:topic.flow,shell:'Bash',tasks:[],outputs:[],exam:[],demo:topic.label,prompt:topic.prompt,reason:topic.body,project,report,files:n===8?['events.csv']:[]}
+  const text=['## '+topic.title,topic.intro,topic.body,topic.flow.join(' → '),topic.example,'## Guided practice','The terminal models a training computer. Run these six commands in order. Type help to see the supported examples. Reset restores the starting state. Your device and files stay unchanged.']
+  for(const line of source.split('\n')){
+   const [cmd,result,title,why]=line.replaceAll(' | ',' ¦ ').split('|')
+   const command=cmd.replaceAll('¦','|')
+   m.tasks.push([title,'Use the terminal to '+title.toLowerCase()+'.',command,why])
+   m.outputs.push(result)
+   text.push('## '+title,'Bash',labFence,command,labFence,why)
+  }
+  const sim={}
+  text.push('## Check your terminal results', 'Compare your session with this ordered run. Parentheses indicate a command that succeeded without printing a result. Reset the simulation before repeating the entire sequence.')
+  for(const task of m.tasks)text.push('Output',labFence,'$ '+task[2],foundationRun(m,task[2],sim)||'(no output)',labFence)
+  text.push('## Change the conditions',topic.prompt,...topic.choices.map((choice,j)=>choice+' — '+topic.results[j]))
+  m.exam.push([question,choices,0,topic.body])
+  for(let k=0;k<4;k++){
+   const indices=[k,k+1,k+2],pos=(n+k)%3
+   indices.unshift(...indices.splice(3-pos))
+   m.exam.push(['Which command would you use to '+m.tasks[k][0].toLowerCase()+'?',indices.map(j=>m.tasks[j][2]),pos,m.tasks[k][3]])
+  }
+  fieldRefs[i]=n===1?'https://man7.org/linux/man-pages/man2/open.2.html':'https://www.gnu.org/software/coreutils/manual/coreutils.html'
+  practiceModes[i-6]=topic.choices
+  text.push('## Apply what you learned',project,'## Worked answer',report,'## Next question',topic.link,'## Further reading',fieldRefs[i])
+  m.answer=text.join('\n')
+  cyberExercises[id]={title:topic.title,concept:topic.intro,tools:['linux'],demo:m.tasks[0][2],challenge:project,result:report,question,choices}
+ }
+}
+function addFoundations(data){
+ for(const [n,id] of foundationOrder.entries()){
+  const m=systemModules[workbookIds.indexOf(id)]
+  const code=cyberPad(n+1)
+  const existing=data.cards.find(c=>c.id===id)
+  if(existing){
+   const oldTitle=id===linuxCard?linuxTitle:cyberExercises[id].title
+   if(existing.t===cyberId&&existing.name==='Phase 01 · '+id.slice(-2)+' — '+oldTitle){
+    existing.name='Phase 01 · '+code+' — '+(id===linuxCard?linuxTitle:foundations[n].title)
+   }
+   continue
+  }
+  if(m?.foundation===undefined)continue
+  data.cards.push({id,t:cyberId,lessonPhase:'cyber-01',kind:'note',name:'Phase 01 · '+code+' — '+m.title,body:m.goal,studyAnswer:m.answer,tags:['phase01','lesson'+code]})
+ }
+}
+function foundationIntro(c){
+ const n=foundationOrder.indexOf(c.id)
+ if(n<0||foundationLabs[n])return ''
+ const t=foundations[n]
+ if(n===10)return '<section><h3>From logs to file operations</h3><p>In the previous exercise you identified a Windows process. Now test whether it actually read a file. Compare the saved trace with the LAB01 timeline from the logging exercise. Keep the two datasets separate.</p></section>'
+ return '<section class="foundationIntro"><small>'+esc(t.label)+'</small><h3>'+esc(t.title)+'</h3><p>'+esc(t.intro)+'</p><p>'+esc(t.body)+'</p><div class="labFlow">'+t.flow.map(x=>'<span>'+esc(x)+'</span>').join(' → ')+'</div><p>'+esc(t.example)+'</p></section>'
+}
+
+function foundationNext(c){
+ const n=foundationOrder.indexOf(c.id)
+ if(n<0||foundationLabs[n])return ''
+ return '<p><strong>'+esc(foundations[n].link)+'</strong></p>'
 }
