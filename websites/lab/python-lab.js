@@ -18,7 +18,7 @@ const pythonLab=(()=>{
      <div class="pyTools"><input id="pyName" aria-label="Experiment name" maxlength="70"><span id="pySaveState" role="status"></span><button id="pySave">Save</button><button id="pyDownload" aria-label="Download Python file" title="Download .py">↓ .py</button><button id="pyRun">▶ Run</button></div>
      <div class="pyEditor"><textarea id="pySource" aria-label="Python code" spellcheck="false"></textarea></div>
      <details id="pyInputs"><summary>Program input <span>For input() · one answer per line</span></summary><textarea id="pyLines" rows="3" placeholder="Type answers here before running" aria-label="Program input"></textarea></details>
-     <div class="pyConsole"><strong>Output</strong><span id="pyStatus" role="status"></span><button id="pyClear">Clear</button></div>
+     <div class="pyConsole"><strong>Output</strong><span id="pyStatus" role="status"></span><input id="pySize" type="range" min="12" max="45" value="23" aria-label="Output height" title="Adjust output height"><button id="pyClear">Clear</button></div>
      <pre id="pyResult" tabindex="0" aria-live="polite"></pre>
      <div class="pyMeta">Python in your browser · Ctrl + Enter to run · Stop resets Python</div>
     </div>
@@ -163,12 +163,24 @@ const pythonLab=(()=>{
    history.replaceState({...history.state,pythonExperiment:file.id},'')
    location.assign(link.href)
   }
-  $('#pyFocus').onclick=()=>{
-   const hidden=$('#pythonLab').classList.toggle('pyFocused')
+  const narrow=matchMedia('(max-width: 1150px)')
+  function focusMode(hidden){
+   $('#pythonLab').classList.toggle('pyFocused',hidden)
    $('#pyFocus').textContent=hidden?'Show question tools':'Hide question tools'
    $('#pyFocus').setAttribute('aria-pressed',String(hidden))
    editor.refresh()
   }
+  const autoFocus=()=>focusMode(narrow.matches)
+  narrow.addEventListener('change',autoFocus)
+  $('#pyFocus').onclick=()=>focusMode(!$('#pythonLab').classList.contains('pyFocused'))
+  autoFocus()
+  const size=$('#pySize')
+  size.value=localStorage.getItem('python-output-height')||'23'
+  size.oninput=()=>{
+   $('#pythonLab').style.setProperty('--output-height',size.value+'dvh')
+   localStorage.setItem('python-output-height',size.value)
+  }
+  size.oninput()
   $('#pyBeside').onclick=()=>{
    const width=Math.min(540,screen.availWidth)
    window.open($('#pyChatOpen').href,'_blank','popup,noopener,noreferrer,width='+width+',height='+Math.min(900,screen.availHeight)+',left='+(screen.availWidth-width)+',top=0')
@@ -193,7 +205,7 @@ const pythonLab=(()=>{
   }
   const flush=()=>{if(dirty)storeFile()}
   window.addEventListener('pagehide',flush)
-  dispose=()=>{flush();resize.disconnect();reset();window.removeEventListener('message',receive);window.removeEventListener('pagehide',flush);editor.toTextArea()}
+  dispose=()=>{flush();narrow.removeEventListener('change',autoFocus);resize.disconnect();reset();window.removeEventListener('message',receive);window.removeEventListener('pagehide',flush);editor.toTextArea()}
   show(file)
  }
  return {open,close}

@@ -54,5 +54,35 @@ body.pythonOpen #mobile{margin-right:auto}
 @media(max-width:850px){#pyBeside{display:none}}
 .pyChat .pyPrivacy{font-size:12px;margin-bottom:0}
 .pyEntry{border:1px solid var(--line);background:var(--paper);color:var(--green);margin-bottom:12px}
+#pySize{width:clamp(62px,12vw,128px);padding:0;margin:0 0 0 auto;accent-color:#96ebcd;cursor:ew-resize}
+#pyClear{margin-left:0}
+#pythonLab #pyResult{height:var(--output-height,23dvh);min-height:76px;max-height:45dvh}
+body.pythonOpen:has(.pyFocused) main>header{display:none}
+body.pythonOpen:has(.pyFocused) #page{padding:0;width:100%;max-width:none}
+#pythonLab.pyFocused{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto minmax(0,1fr);height:100dvh;min-height:480px;gap:6px;padding:6px}
+.pyFocused .pyTop,.pyFocused .pySplit{margin:0;gap:5px;min-width:0}
+.pyFocused .pySplit{padding:0;border:none;background:none}
+.pyFocused .pyLayout{grid-column:1/-1;height:100%;align-items:stretch;grid-template-rows:minmax(0,1fr)}
+.pyFocused .pyStudio{display:grid;grid-template-rows:auto minmax(145px,1fr) auto auto auto;overflow:auto;border-radius:12px}
+.pyFocused .pyEditor{min-height:0}
+.pyFocused .pyEditor .CodeMirror{height:100%;max-height:none;resize:none}
+.pyFocused .pyMeta{display:none}
+.pyFocused .pyTools,.pyFocused .pyConsole,.pyFocused #pyInputs{padding:5px 10px}
+#pythonLab.pyFocused h1{font-size:21px}
+#pythonLab.pyFocused .pyTop button,#pythonLab.pyFocused select,.pyFocused #pyChatOpen,.pyFocused #pyFocus{font-size:13px;padding:7px 9px}
+.pyFocused #pyFiles{max-width:145px}
+@media(max-width:980px){
+ #pythonLab.pyFocused{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr)}
+ .pyFocused .pyTop>div{gap:4px}
+ .pyFocused .pySplit{justify-content:flex-end}
+ .pyFocused .pySplit #pyChatOpen{margin-right:auto}
+}
+@media(max-width:540px){
+ #pythonLab.pyFocused h1,.pyFocused #pySaveState{display:none}
+ .pyFocused #pyFiles{max-width:28vw}
+ .pyFocused #pyName{width:80px;min-width:65px}
+ .pyFocused #pyRun{min-width:64px}
+ .pyFocused .pyTools{font-size:13px}
+}
 @media(max-width:850px){.pyLayout{grid-template-columns:minmax(0,1fr)}.pyTools{gap:5px;padding:8px}.pyTools button{padding:8px}.pyTop{gap:10px}#pySaveState{order:5}#pythonLab h1{font-size:27px}.pyEditor .CodeMirror{font-size:14px}.pyMeta{font-size:11px}}
 
