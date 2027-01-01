@@ -12,7 +12,7 @@ const pythonLab=(()=>{
   $('#page').innerHTML=`<section id="pythonLab">
    <div class="pyTop"><div><button data-do="go" data-id="library">← Library</button><h1>Python Lab</h1></div>
    <div><select id="pyFiles" aria-label="Saved experiments"></select><button id="pyNew">＋ New</button><button id="pyImport">Import .py</button><input id="pyUpload" type="file" accept=".py,.txt" hidden></div></div>
-   <div class="pySplit"><a id="pyChatOpen" target="_self" rel="noreferrer" href="https://chatgpt.com/">Open ChatGPT →</a><span>For side-by-side chat in Chrome, right-click the link and choose <b>Open link in split view</b>.</span><button id="pyFocus" aria-pressed="false">Hide question tools</button></div>
+   <div class="pySplit"><a id="pyChatOpen" title="Right-click and choose Open link in split view in Chrome" target="_self" rel="noreferrer" href="https://chatgpt.com/">ChatGPT →</a><button id="pyFocus" aria-pressed="false">Hide tools</button></div>
    <div class="pyLayout">
     <div class="pyStudio">
      <div class="pyTools"><input id="pyName" aria-label="Experiment name" maxlength="70"><span id="pySaveState" role="status"></span><button id="pySave">Save</button><button id="pyDownload" aria-label="Download Python file" title="Download .py">↓ .py</button><button id="pyRun">▶ Run</button></div>
@@ -146,7 +146,7 @@ const pythonLab=(()=>{
    const link=$('#pyChatOpen')
    const valid=/^https:\/\/chatgpt\.com\/c\/[\w-]+\/?$/.test(file.chat)
    link.href=valid?file.chat:'https://chatgpt.com/'
-   link.textContent=valid?'Continue in ChatGPT →':'Open ChatGPT →'
+   link.textContent=valid?'Resume chat →':'ChatGPT →'
   }
   $('#pyChatOpen').onclick=async e=>{
    if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return
@@ -166,7 +166,7 @@ const pythonLab=(()=>{
   const narrow=matchMedia('(max-width: 1150px)')
   function focusMode(hidden){
    $('#pythonLab').classList.toggle('pyFocused',hidden)
-   $('#pyFocus').textContent=hidden?'Show question tools':'Hide question tools'
+   $('#pyFocus').textContent=hidden?'Show tools':'Hide tools'
    $('#pyFocus').setAttribute('aria-pressed',String(hidden))
    editor.refresh()
   }

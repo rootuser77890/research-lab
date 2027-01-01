@@ -71,11 +71,23 @@ body.pythonOpen:has(.pyFocused) #page{padding:0;width:100%;max-width:none}
 #pythonLab.pyFocused h1{font-size:21px}
 #pythonLab.pyFocused .pyTop button,#pythonLab.pyFocused select,.pyFocused #pyChatOpen,.pyFocused #pyFocus{font-size:13px;padding:7px 9px}
 .pyFocused #pyFiles{max-width:145px}
-@media(max-width:980px){
- #pythonLab.pyFocused{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr)}
- .pyFocused .pyTop>div{gap:4px}
- .pyFocused .pySplit{justify-content:flex-end}
- .pyFocused .pySplit #pyChatOpen{margin-right:auto}
+#pythonLab{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+.pyLayout{grid-column:1/-1}
+#pythonLab .pyTop,#pythonLab .pySplit{margin:0;padding:0;gap:4px;justify-content:flex-start;background:none;border:0}
+#pythonLab .pyTop>div{gap:4px}
+#pythonLab .pySplit span{display:none}
+#pythonLab h1,#pythonLab.pyFocused h1{font-size:20px;margin:0 10px 0 4px}
+#pythonLab .pyTop button,#pythonLab .pyTop select,#pythonLab .pySplit :is(a,button),#pythonLab .pyTools :is(input,button){font-size:13px;line-height:20px;padding:4px 8px;min-height:30px}
+#pythonLab .pyTools{padding:4px 8px;gap:5px}
+#pythonLab .CodeMirror-lines{padding:7px 0}
+body.pythonOpen #page{padding-top:6px}
+@media(max-width:850px){
+ #pythonLab .pyTop h1{display:none}
+ #pythonLab #pyFiles{max-width:122px}
+}
+@media(max-width:580px){
+ #pythonLab,#pythonLab.pyFocused{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);gap:4px}
+ #pythonLab .pySplit{justify-content:space-between}
 }
 @media(max-width:540px){
  #pythonLab.pyFocused h1,.pyFocused #pySaveState{display:none}
