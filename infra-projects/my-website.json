@@ -1,0 +1,8 @@
+{
+  "name": "My website",
+  "files": [
+    "<main>\n  <small>FIELD NOTES / 01</small>\n  <h1>My first website</h1>\n  <p>Made in Infrastructure Lab.</p>\n  <button>Say hello</button>\n</main>",
+    "body {\n  margin: 0;\n  background: #e4f5ee;\n  color: #113d39;\n  font: 18px system-ui;\n}\nmain { padding: 14% 9%; }\nsmall { letter-spacing: 3px; }\nh1 { font: 48px Georgia; }\nbutton {\n  background: #115c52;\n  color: white;\n  padding: 12px 22px;\n  border: none;\n  border-radius: 30px;\n  cursor: pointer;\n}",
+    "const button = document.querySelector('button')\nbutton.onclick = () => {\n  button.textContent = 'Hello, world!'\n}"
+  ]
+}
