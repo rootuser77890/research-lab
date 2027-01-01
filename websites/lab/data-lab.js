@@ -201,15 +201,27 @@ const dataLab=(()=>{
    finish()
    if(data.error)return note(data.error)
    if(changed&&!canReplace())return
-   load({...data,name:file.name.replace(/\.[^.]+$/,'')})
+   database(false);load({...data,name:file.name.replace(/\.[^.]+$/,'')})
   }
   job=setTimeout(()=>{finish();note('Import took too long. Try a smaller file.')},30000)
   current.postMessage(file)
  }
+ function database(show){
+  el('Database').hidden=!show
+  el('Host').hidden=el('Note').hidden=show
+  el('Toggle').textContent=show?'← Dataset':'Database'
+  if(show){
+   stop()
+   databaseLab.open(el('Database'),table,t=>{
+    if(canReplace()){database(false);load(t);note('Working on a separate copy of the query result.')}
+   })
+  }
+ }
  async function action(key){
+  if(key==='database'){database(el('Database').hidden);return}
   const [cmd,a,b]=key.split(':')
   if(cmd==='open'){el('File').click();return}
-  if(cmd==='sample'){if(canReplace())load({...sample(),sample:true});return}
+  if(cmd==='sample'){if(canReplace()){database(false);load({...sample(),sample:true})}return}
   const {rows,cols}=table
   if(cmd==='save'){
    if(!table.name.trim())return note('Give the dataset a name first.')
@@ -260,10 +272,11 @@ const dataLab=(()=>{
   document.body.classList.add('dataOpen')
   $('#page').innerHTML=`<section id="dlRoot">
    <div class="dlStrip dlHead"><button data-do="go" data-id="library">← Library</button><h1>Data Lab</h1>
+   ${button('database','Database','id="dlToggle"')}
    <select id="dlSaved" aria-label="Saved datasets"><option value="">Open saved…</option></select>
    ${button('sample','Try sample')}${button('open','＋ Import file','class="primary"')}<input id="dlFile" type="file" accept=".csv,.tsv,.txt,.xlsx,.xls,.json,.parquet" hidden>
    <a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">ChatGPT ↗</a></div>
-   <div id="dlNote" role="status"></div>
+   <div id="dlDatabase" hidden></div><div id="dlNote" role="status"></div>
    <div id="dlHost"><div class="dlWelcome"><small>YOUR FIRST DATASET</small><h2>Explore a table, one change at a time.</h2><p>Try a small bookshop dataset or open a file from your device.</p>
    <div>${button('sample','Try the sample →','class="primary"')}${button('open','Choose a file')}</div>
    <p>CSV, Excel (first sheet), JSON, TSV, TXT or Parquet · Up to 10 MB</p>
@@ -273,7 +286,7 @@ const dataLab=(()=>{
   el('Saved').onchange=async e=>{
    const id=e.target.value;e.target.value=''
    if(!id||!canReplace())return
-   try{const item=await storage('readonly',s=>s.get(id));if(item&&el('Root'))load(item)}
+   try{const item=await storage('readonly',s=>s.get(id));if(item&&el('Root')){database(false);load(item)}}
    catch{note('Could not read the saved dataset.')}
   }
   if(table){draw();note(changed?'You have unsaved changes.':'Data stays in this browser.')}

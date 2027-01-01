@@ -38,5 +38,16 @@ body.dataOpen #page{max-width:1640px;width:96%;padding:12px 0}
 .dlBar{display:grid;grid-template-columns: minmax(75px,22%) 1fr auto;gap:14px;align-items:center;margin:15px 0;overflow-wrap:anywhere}
 .dlBar div{background:var(--wash);border-radius:6px}
 .dlBar i{display:block;height:24px;border-radius:6px}
+#dlToggle,#dbMsg{color:var(--green)}
+#dbMsg{padding:10px 0;overflow-wrap:anywhere}
+#dbSQL{display:block;width:100%;height:130px;resize:vertical;background:#102732;color:#c3ffe5;font:15px/1.5 Consolas,monospace;padding:12px;border-radius:10px}
+#dlDatabase summary,#dlDatabase label{font-weight:600;cursor:pointer}
+#dlDatabase details,#dbForm:not(:empty){background:var(--wash);padding:12px;border-radius:12px;margin:12px 0}
+#dbForm label{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center;margin:5px}
+#dbSchema{display:flex;gap:12px;flex-wrap:wrap;overflow-wrap:anywhere}
+#dbSchema article{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px;min-width:170px;max-width:100%}
+#dbSchema article div{border-top:1px solid var(--line);padding:5px 0}
+#dbSchema article p{color:var(--green);font-weight:600}
+#dbTables button{white-space:nowrap}
 @media(max-width:720px){.dlStats{grid-template-columns:1fr 1fr}#dlRoot{padding:9px}#dlRoot .dlStats button{padding:7px;gap:6px;font-size:12px}#dlRoot td,#dlRoot th{padding:5px 8px}#dlRoot h1{font-size:25px}#dlRoot .dlHead select{max-width:130px}}
 
