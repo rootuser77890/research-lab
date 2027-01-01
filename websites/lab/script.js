@@ -3,6 +3,7 @@ const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replac
 const uid=()=>crypto.randomUUID();
 const unique=a=>[...new Set(a)];
 const icons={
+ data:'M3 4H21V20H3ZM3 10H21M3 15H21M10 4V20',
  python:'M8 6L2 12l6 6M16 6l6 6-6 6M14 3l-4 18',
  library:'M3 4v16M8 4v16m5-15 4-1 4 15-4 1z', source:'M9 15l6-6M7 11l-2 2a4 4 0 0 0 6 6l2-2m4-4 2-2a4 4 0 0 0-6-6l-2 2',
  note:'M4 3h16v13l-5 5H4zM15 21v-5h5M8 8h8M8 12h5', overlap:'M15 12a6 6 0 1 1-12 0 6 6 0 1 1 12 0M21 12a6 6 0 1 1-12 0 6 6 0 1 1 12 0',
@@ -51,6 +52,7 @@ let view='library',scope='',filter='',canvas=false,selected='',timer;
 function toast(text){$('#notice').textContent=text;clearTimeout(timer);timer=setTimeout(()=>$('#notice').textContent='',3500)}
 let currentPhase='';
 function restoreRoute(){
+ if(location.hash==='#data'){go('data','',true);return true}
  if(location.hash==='#python'){go('python','',true);return true}
  const match=/^#(phase|topic)\/([\w-]+)$/.exec(location.hash);
  if(!match)return false;
@@ -65,7 +67,7 @@ window.addEventListener('popstate',()=>{
  if(!restoreLesson()&&!restoreRoute())go('library','',true);
 });
 function go(v,id='',restoring=false){
- const hash=v==='python'?'#python':['phase','topic'].includes(v)?'#'+v+'/'+id:'';
+ const hash=['python','data'].includes(v)?'#'+v:['phase','topic'].includes(v)?'#'+v+'/'+id:'';
  if(!restoring&&hash!==location.hash)history.pushState(null,'',location.pathname+location.search+hash);
  currentPhase=v==='phase'?id:'';
  if(currentPhase){id=phaseInfo(currentPhase).t.id;v='topic'}
@@ -461,13 +463,15 @@ function card(c){
 function render(){
  const q=$('#query').value.toLowerCase().trim().replace(/^#/,'');
  const active=by(scope),topic=view==='topic'?active:null,sub=topic?by(topic.s):view==='subject'?active:null;
- const nav={library:'Library',python:'Python Lab',source:'Sources',note:'Notes',overlap:'Shared tags'};
+ const nav={library:'Library',python:'Python Lab',data:'Data Lab',source:'Sources',note:'Notes',overlap:'Shared tags'};
  $('#menu').innerHTML=Object.entries(nav).map(([v,name])=>btn('go',icon(v)+name,v,view===v?'active':'')).join('');
  $('#subjects').innerHTML=db.subjects.map(s=>btn('subjectView',dot(s)+esc(s.name)+`<span>${db.topics.filter(t=>t.s===s.id&&!cyberArchived(t.id)).length}</span>`,s.id,s===sub?'active':'')).join('');
  const phase=topic?.phases?.find(p=>p.id===currentPhase);
  document.title=(phase?.name||topic?.name||'Library')+' · Research Lab';
+ if(view!=='data'&&$('#dlRoot')?.id)dataLab.close()
  if(view==='python'){document.title='Python Lab · Research Lab';pythonLab.open();return}
  if($('#pythonLab')?.id)pythonLab.close()
+ if(view==='data'){document.title='Data Lab · Research Lab';dataLab.open();return}
  if(phase){
   $('#page').innerHTML=phasePage(phase.id,q)
   return
@@ -479,7 +483,7 @@ function render(){
  let title=active?.name||({library:'Research library',source:'Source cards',note:'Atomic notes',overlap:'Shared tags'})[view];
  let out=`<div class="heading"><div>${active?btn(topic?'subjectView':'go','← '+esc(topic?sub.name:'Library'),topic?sub.id:'library'):'<small>Research Lab &nbsp; / &nbsp; Workspace</small>'}<h1>${esc(title)}</h1><p>${view==='overlap'?'Explore questions connected by tags across subjects.':topic?'Collect evidence and connect your ideas.':isTopics?'Explore questions across your subjects.':view==='source'?'Links, PDFs and text with a takeaway for each.':'One idea per note, linked to its evidence.'}</p></div>
  <div class="row">${active?btn(topic?'question':'subject','Edit',active.id):''}${isTopics?btn('question','＋ New topic','','primary'):btn('new','＋ '+(view==='source'?'Source':'Note'),view==='source'?'source':'note','primary')}${topic?btn('new','＋ Source','source'):''}</div></div>`;
- if(view==='library'&&!canvas&&!filter&&!q)out=btn('go',icon('python')+' Python Lab →','python','pyEntry')+dashboard(out);
+ if(view==='library'&&!canvas&&!filter&&!q)out=btn('go',icon('python')+' Python Lab →','python','pyEntry')+' '+btn('go',icon('data')+' Data Lab →','data','pyEntry')+dashboard(out);
  if(q)cards.sort((a,b)=>Number(b.name.toLowerCase().includes(q))-Number(a.name.toLowerCase().includes(q)));
  if(topic&&!canvas){
    out+=cyberPanel(topic)+study(topic);
@@ -806,7 +810,7 @@ document.addEventListener('keydown',e=>{
    return;
  }
  if(e.key==='Escape')document.body.classList.remove('open');
- if(e.key==='/'&&view!=='python'&&!modal.open&&e.target!==$('#query')){e.preventDefault();$('#query').focus()}
+ if(e.key==='/'&&!['python','data'].includes(view)&&!modal.open&&e.target!==$('#query')){e.preventDefault();$('#query').focus()}
 });
 modal.addEventListener('close',()=>{if(studyTimer){save();render()}});
 window.addEventListener('pagehide',()=>{if(studyTimer)save()});

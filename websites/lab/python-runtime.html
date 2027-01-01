@@ -27,7 +27,31 @@ function pythonWorker(){
    py.setStdin({stdin:()=>data.lines.shift()})
    globals=py.toPy({__name__:'__main__'})
    globals.set('_source',data.code)
-   await py.runPythonAsync("exec(compile(_source, 'main.py', 'exec'))",{globals})
+   if(data.dataset){
+    globals.set('_dataset',data.dataset)
+    if(data.mode==='SQL'){
+     await py.loadPackage('sqlite3')
+     await py.runPythonAsync(`import json, sqlite3
+cols, rows = json.loads(_dataset)
+db = sqlite3.connect(':memory:')
+names = ', '.join('"' + c.replace('"', '""') + '"' for c in cols)
+db.execute('CREATE TABLE dataset (' + names + ')')
+db.executemany('INSERT INTO dataset VALUES (' + ','.join('?' for c in cols) + ')', rows)
+db.execute('PRAGMA query_only=ON')
+result = db.execute(_source)
+if result.description:
+    print('  |  '.join(c[0] for c in result.description))
+    for row in result.fetchmany(100):
+        print('  |  '.join('NULL' if v is None else str(v) for v in row))
+    if result.fetchone() is not None:
+        print('Showing the first 100 rows.')
+db.close()`,{globals})
+    }else{
+     await py.loadPackage('pandas')
+     await py.runPythonAsync('import json, pandas as pd, numpy as np\ncols, rows = json.loads(_dataset)\ndf = pd.DataFrame(rows, columns=cols)',{globals})
+    }
+   }
+   if(data.mode!=='SQL')await py.runPythonAsync("exec(compile(_source, 'main.py', 'exec'))",{globals})
    postMessage({type:'done'})
   }catch(e){
    const msg=String(e),pos=msg.indexOf('File "main.py"')

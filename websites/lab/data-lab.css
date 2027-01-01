@@ -1,0 +1,42 @@
+body.dataOpen main>header,body.dataOpen #tutor{display:none}
+body.dataOpen #page{max-width:1640px;width:96%;padding:12px 0}
+#dlRoot{--wash:color-mix(in srgb,var(--green) 8%,var(--paper));background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:14px;min-height:75vh}
+#dlRoot h1,#dlRoot h2{font:500 30px/1.16 Georgia,serif;margin:0 auto 0 0;letter-spacing:-.7px}
+#dlRoot button,#dlRoot input,#dlRoot select{font-size:14px;min-height:34px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;max-width:100%;width:auto}
+#dlRoot [hidden]{display:none}
+#dlRoot button:hover:not(:disabled),#dlRoot button[aria-pressed=true]{background:var(--wash);color:var(--green);border-color:var(--green)}
+#dlRoot button:disabled{opacity:.42;cursor:default}
+#dlRoot select,#dlRoot input{background:var(--paper);color:inherit;max-width:min(220px,100%)}
+.dlHead,.dlStrip,.dlTabs,.dlStats{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.dlStrip{margin:8px 0;font-size:13px}
+#dlRoot .dlHead{margin:0 0 12px}
+#dlRoot .dlHead a{font-size:14px;padding:6px;color:var(--green)}
+#dlNote{font-size:14px;color:var(--green);line-height:1.55;overflow-wrap:anywhere}
+.dlWelcome{margin:5vh auto;text-align:center;padding:clamp(22px,6vw,80px) 18px;background:linear-gradient(125deg,#103944,#116456);border-radius:18px;color:#edfffc}
+#dlRoot .dlWelcome h2{font-size:clamp(32px,4vw,56px);max-width:18em;color:inherit;margin:18px auto}
+#dlRoot .dlWelcome p,#dlRoot .dlWelcome small{color:#d8f6f1}
+.dlWelcome>div{margin:26px auto;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+#dlRoot .dlWelcome button{padding:10px 18px}
+#dlRoot .dlWelcome .primary{background:#a2eed3;color:#0c3534}
+.dlStats{display:grid;grid-template-columns:repeat(4,1fr);margin:14px 0}
+#dlRoot .dlStats button{justify-content:flex-start;background:var(--wash);padding:12px;gap:12px;font-weight:400;text-align:left}
+.dlStats strong{font:500 26px Georgia,serif}
+.dlTabs{flex-wrap:nowrap;overflow-x:auto;border-bottom:1px solid var(--line);padding-bottom:8px}
+#dlRoot .dlTabs button{border:0}
+#dlCount{margin-left:auto}
+.dlGrid{max-height:58vh;overflow:auto;border:1px solid var(--line);border-radius:12px}
+#dlRoot table{width:100%;border-spacing:0;border-collapse:separate;text-align:left;font-size:14px}
+#dlRoot td,#dlRoot th{padding:8px 12px;border-bottom:1px solid var(--line);white-space:nowrap;text-align:left}
+#dlRoot thead th{position:sticky;top:0;background:var(--wash);z-index:1}
+#dlRoot .dlGrid button{border:0;display:block;text-align:inherit;width:100%;min-height:26px;font-weight:400;padding:2px;max-width:360px;overflow:hidden;text-overflow:ellipsis;white-space:pre}
+#dlRoot .dlGrid th button{font-weight:650}
+#dlRoot .dlNum{text-align:right;font-variant-numeric:tabular-nums}
+#dlRoot .dlBlank{background:#ffe5ac;color:#673e0d}
+#dlRoot tr:hover{background:var(--wash)}
+#dlCode,#dlOutput{display:block;width:100%;padding:14px;border:0;border-radius:12px;background:#102732;color:#c3ffe5;font:15px/1.5 Consolas,monospace;overflow:auto;white-space:pre;max-height:45vh}
+#dlCode{height:170px;resize:vertical}
+.dlBar{display:grid;grid-template-columns: minmax(75px,22%) 1fr auto;gap:14px;align-items:center;margin:15px 0;overflow-wrap:anywhere}
+.dlBar div{background:var(--wash);border-radius:6px}
+.dlBar i{display:block;height:24px;border-radius:6px}
+@media(max-width:720px){.dlStats{grid-template-columns:1fr 1fr}#dlRoot{padding:9px}#dlRoot .dlStats button{padding:7px;gap:6px;font-size:12px}#dlRoot td,#dlRoot th{padding:5px 8px}#dlRoot h1{font-size:25px}#dlRoot .dlHead select{max-width:130px}}
+
