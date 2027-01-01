@@ -12,6 +12,7 @@ const pythonLab=(()=>{
   $('#page').innerHTML=`<section id="pythonLab">
    <div class="pyTop"><div><button data-do="go" data-id="library">← Library</button><h1>Python Lab</h1></div>
    <div><select id="pyFiles" aria-label="Saved experiments"></select><button id="pyNew">＋ New</button><button id="pyImport">Import .py</button><input id="pyUpload" type="file" accept=".py,.txt" hidden></div></div>
+   <div class="pySplit"><a id="pyChatOpen" target="_self" rel="noreferrer" href="https://chatgpt.com/">Open ChatGPT →</a><span>For side-by-side chat in Chrome, right-click the link and choose <b>Open link in split view</b>.</span><button id="pyFocus" aria-pressed="false">Hide question tools</button></div>
    <div class="pyLayout">
     <div class="pyStudio">
      <div class="pyTools"><input id="pyName" aria-label="Experiment name" maxlength="70"><span id="pySaveState" role="status"></span><button id="pySave">Save</button><button id="pyDownload" aria-label="Download Python file" title="Download .py">↓ .py</button><button id="pyRun">▶ Run</button></div>
@@ -23,8 +24,7 @@ const pythonLab=(()=>{
     </div>
     <section class="pyChat" aria-label="ChatGPT companion">
      <small>LEARNING COMPANION</small><h2>ChatGPT</h2>
-     <p>Copy your question, then open ChatGPT in this tab. Use your browser’s Back button to return to your code.</p>
-     <a id="pyChatOpen" target="_self" rel="noreferrer" href="https://chatgpt.com/">Open ChatGPT →</a>
+     <p>Type directly in ChatGPT in split view, or prepare a question here and paste it into your chat.</p>
      <button id="pyBeside">Open in a side window ↗</button>
      <details><summary>Use an existing chat</summary><label>ChatGPT conversation link<input id="pyLink" type="url" placeholder="https://chatgpt.com/c/…"></label><button id="pyConnect">Save link</button></details>
      <label for="pyQuestion">Your question</label>
@@ -162,6 +162,12 @@ const pythonLab=(()=>{
    if(dirty||persist.hasUnsavedChanges?.())return toast('Changes are still unsaved. Check sync and try again.')
    history.replaceState({...history.state,pythonExperiment:file.id},'')
    location.assign(link.href)
+  }
+  $('#pyFocus').onclick=()=>{
+   const hidden=$('#pythonLab').classList.toggle('pyFocused')
+   $('#pyFocus').textContent=hidden?'Show question tools':'Hide question tools'
+   $('#pyFocus').setAttribute('aria-pressed',String(hidden))
+   editor.refresh()
   }
   $('#pyBeside').onclick=()=>{
    const width=Math.min(540,screen.availWidth)
