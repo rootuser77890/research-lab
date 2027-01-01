@@ -1,0 +1,33 @@
+body:has(#infraRoot) main>header{display:none}
+body:has(#infraRoot) #page{max-width:1750px;width:97%;padding:12px 0 75px}
+#infraRoot{--wash:color-mix(in srgb,var(--paper) 91%,var(--green));font:14px/1.45 system-ui;background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:14px}
+#infraRoot :is(h1,h2,p){color:inherit;margin:0}
+#infraRoot h1{font:26px Georgia;margin-right:auto}
+#infraRoot h2{font:600 17px system-ui;letter-spacing:-.3px;margin-right:auto}
+#infraRoot :is(button,input,select){border-radius:8px;min-height:36px;padding:7px 11px;background:var(--paper);color:inherit;border:1px solid var(--line);font:500 14px system-ui;width:auto;max-width:100%}
+#infraRoot select{max-width:180px}
+#infraRoot input{flex:1;min-width:120px}
+#infraRoot button:disabled{opacity:.5}
+#infraRoot button:hover,#infraRoot button[aria-pressed=true],#infraRoot #ilRun,#infraRoot #ilSend,#infraRoot form button{background:#11685a;color:white;border-color:#11685a}
+#infraRoot a{color:var(--green);font-weight:600}
+.ilRow,.ilPath{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ilRow strong{margin-right:auto;overflow-wrap:anywhere}
+.ilTabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:14px}
+#infraRoot .ilTabs button{padding:12px;font-weight:650;background:var(--wash);border-color:transparent}
+#infraRoot .ilTabs button[aria-pressed=true]{background:linear-gradient(110deg,#133545,#106557)}
+.ilTabs small{font:12px monospace;opacity:.8;margin-right:6px}
+.ilInfo{padding:12px 4px;gap:18px}
+#infraRoot span{color:var(--green);font-size:13px}
+.ilGrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+.ilGrid section{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:14px;border:1px solid var(--line);border-radius:14px;min-width:0}
+#infraRoot iframe,#infraRoot #ilCode{width:100%;height:clamp(340px,59vh,900px);border:1px solid var(--line);border-radius:10px;display:block;margin:auto;background:white}
+#infraRoot iframe.ilPhone{max-width:360px;box-shadow:0 0 0 4px var(--line)}
+#infraRoot #ilCode,#infraRoot pre{background:#102634;color:#caf6e9;font:15px/1.6 Consolas,monospace;padding:16px;tab-size:2;resize:vertical;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:10px}
+#infraRoot pre{margin:0;max-height:42vh;overflow:auto}
+#infraRoot #ilOut{height:42vh}
+.ilPath{background:#132f40;color:#caf6e9;padding:30px 8px;justify-content:center;border-radius:12px}
+.ilPath b{border:1px solid #729398;border-radius:9px;padding:10px}
+.ilPath .ilPass{background:#aaf3d5;color:#10372e}
+#infraRoot #ilSteps p{padding:10px;background:var(--wash);border-radius:8px;margin-top:6px;animation:ilStep .2s both}
+@keyframes ilStep{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media(max-width:850px){.ilGrid,.ilTabs{grid-template-columns:1fr 1fr}.ilGrid{grid-template-columns:100%}#infraRoot{padding:8px}#infraRoot .ilTabs button{padding:8px 3px}.ilTabs small{display:none}.ilGrid section{padding:9px}.ilInfo{gap:6px}#infraRoot #ilCode,#infraRoot iframe{height:40vh}#infraRoot button{padding:6px 8px}}
