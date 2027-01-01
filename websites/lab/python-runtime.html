@@ -1,0 +1,44 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' blob: https://cdn.jsdelivr.net/pyodide/v0.27.7/full/; worker-src blob:; connect-src https://cdn.jsdelivr.net/pyodide/v0.27.7/full/">
+<title>Python runtime</title>
+<script>
+// This page runs in an opaque-origin sandbox. Never give it library or account data.
+function pythonWorker(){
+ const base='https://cdn.jsdelivr.net/pyodide/v0.27.7/full/'
+ let py
+ async function boot(){
+  importScripts(base+'pyodide.js')
+  py=await loadPyodide({indexURL:base})
+  postMessage({type:'ready'})
+ }
+ boot().catch(()=>postMessage({type:'failed'}))
+ onmessage=async({data})=>{
+  let length=0,globals
+  const write=text=>{
+   if(length>=32000)return
+   const chunk=(text+'\n').slice(0,32000-length)
+   length+=chunk.length
+   postMessage({type:'out',text:chunk+(length>=32000?'\nOutput limited to 32,000 characters.':'')})
+  }
+  try{
+   py.setStdout({batched:write})
+   py.setStderr({batched:write})
+   py.setStdin({stdin:()=>data.lines.shift()})
+   globals=py.toPy({__name__:'__main__'})
+   globals.set('_source',data.code)
+   await py.runPythonAsync("exec(compile(_source, 'main.py', 'exec'))",{globals})
+   postMessage({type:'done'})
+  }catch(e){
+   const msg=String(e),pos=msg.indexOf('File "main.py"')
+   postMessage({type:'error',text:(pos<0?msg:msg.slice(pos)).slice(-6000)})
+  }finally{globals?.destroy()}
+ }
+}
+const url=URL.createObjectURL(new Blob(['('+pythonWorker.toString()+')()'],{type:'text/javascript'}))
+const worker=new Worker(url)
+worker.onmessage=e=>parent.postMessage(e.data,'*')
+worker.onerror=()=>parent.postMessage({type:'failed'},'*')
+window.onmessage=e=>{if(e.source===parent&&typeof e.data?.code==='string')worker.postMessage(e.data)}
+window.onpagehide=()=>worker.terminate()
+</script>

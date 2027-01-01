@@ -57,13 +57,13 @@ async function connectLibrary(){
  if(callback){
    const route=sessionStorage.getItem('lab-return')||'';
    sessionStorage.removeItem('lab-return');
-   history.replaceState(null,'',location.pathname+(/^#(phase|topic)\/[\w-]+$/.test(route)?route:''));
+   history.replaceState(null,'',location.pathname+((route==='#python'||/^#(phase|topic)\/[\w-]+$/.test(route))?route:''));
  }
  if(!libraryLoading)return;
  if(error&&!callback)throw error;
  if(!session){
    const signIn=button('Sign in with Google',async()=>{
-     if(/^#(phase|topic)\/[\w-]+$/.test(location.hash))sessionStorage.setItem('lab-return',location.hash);
+     if(location.hash==='#python'||/^#(phase|topic)\/[\w-]+$/.test(location.hash))sessionStorage.setItem('lab-return',location.hash);
      else sessionStorage.removeItem('lab-return');
      const {error}=await client.auth.signInWithOAuth({provider:'google',
        options:{redirectTo:location.origin+location.pathname}});
