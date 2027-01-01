@@ -31,3 +31,4 @@ body:has(#infraRoot) #page{max-width:1750px;width:97%;padding:12px 0 75px}
 #infraRoot #ilSteps p{padding:10px;background:var(--wash);border-radius:8px;margin-top:6px;animation:ilStep .2s both}
 @keyframes ilStep{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 @media(max-width:850px){.ilGrid,.ilTabs{grid-template-columns:1fr 1fr}.ilGrid{grid-template-columns:100%}#infraRoot{padding:8px}#infraRoot .ilTabs button{padding:8px 3px}.ilTabs small{display:none}.ilGrid section{padding:9px}.ilInfo{gap:6px}#infraRoot #ilCode,#infraRoot iframe{height:40vh}#infraRoot button{padding:6px 8px}}
+.ilSync{grid-column:1/-1;background:var(--wash);overflow-wrap:anywhere}.ilSync summary{cursor:pointer}.ilSync input{margin-top:8px}

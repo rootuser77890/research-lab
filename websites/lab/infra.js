@@ -53,7 +53,7 @@ function open(){
  clearTimeout(timer)
  root.innerHTML=`<div class="ilRow"><button data-do="go" data-id="library">← Library</button><h1>Infrastructure Lab</h1><select id="ilProjects" aria-label="Project">${store.projects.map((x,j)=>`<option value="${j}" ${j===store.current?'selected':''}>${esc(x.name)}</option>`).join('')}</select><button id="ilNew">+ Project</button><button id="ilExport">Export HTML ↓</button><a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">ChatGPT ↗</a></div>
  <div class="ilTabs">${tabs.map((x,j)=>`<button data-tab="${j}" aria-pressed="${p.tab===j}"><small>0${j+1}</small> ${x}</button>`).join('')}</div>
- <div class="ilRow ilInfo"><strong>${p.tab?'Simulation · ':'Live preview · '}${esc(p.name)}</strong><span>site.test · server ${p.running?'on':'off'}</span><span id="ilStatus"></span></div><div id="ilWork"></div>`
+ <div class="ilRow ilInfo"><strong>${p.tab===3?'Version control · ':p.tab?'Simulation · ':'Live preview · '}${esc(p.name)}</strong><span>site.test · server ${p.running?'on':'off'}</span><span id="ilStatus"></span></div><div id="ilWork"></div>`
  q('Projects').onchange=e=>{store.current=+e.target.value;p=store.projects[store.current];show()}
  q('New').onclick=()=>{
  const title=prompt('Name your new website project')?.trim()
@@ -117,6 +117,61 @@ function open(){
  else q('Response').textContent='No HTTP response'
  }
  }
+ function sync(changes){
+ const branch='infra-practice',repo='rootuser77890/research-lab'
+ const slug=p.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'project'
+ const path='infra-projects/'+slug+'.json',url='https://api.github.com/repos/'+repo+'/contents/'+path
+ const panel=document.createElement('section')
+ panel.className='ilSync'
+ panel.innerHTML=`<div class="ilRow"><h2>GitHub · public branch</h2><a href="https://github.com/${repo}/tree/${branch}/infra-projects" target="_blank" rel="noopener noreferrer">View branch ↗</a></div>
+ <div>${repo} / <b>${branch}</b> / ${path}</div>
+ <div class="ilRow"><button id="ilPull">Pull from GitHub</button><button id="ilPush" ${changes?'disabled':''}>Push latest commit ↑</button><span id="ilSyncMsg" role="status">${changes?'Commit your edits locally before pushing.':'Pull to compare this project with GitHub.'}</span></div>
+ <details id="ilAuth"><summary>Authorize a push</summary><p>Use a short-lived fine-grained GitHub token limited to research-lab with Contents read and write. Enter it only here, never in chat. It is cleared when you push.</p><input type="password" id="ilToken" aria-label="GitHub token" autocomplete="off" placeholder="GitHub token"><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer"> GitHub token settings ↗</a></details>`
+ q('Work').prepend(panel)
+ const msg=q('SyncMsg'),pull=q('Pull'),push=q('Push'),target=p
+ async function run(write){
+ const token=q('Token').value.trim();q('Token').value=''
+ pull.disabled=push.disabled=true
+ msg.textContent='Checking GitHub…'
+ try{
+ const response=await fetch(url+'?ref='+branch,{cache:'no-store',credentials:'omit'})
+ if(!panel.isConnected||target!==p)return
+ if(!response.ok&&response.status!==404)throw Error('GitHub read failed ('+response.status+'). Try again later.')
+ let remote,sha
+ if(response.ok){
+ const file=await response.json()
+ sha=file.sha
+ remote=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(file.content),c=>c.charCodeAt(0))))
+ if(remote.name!==p.name||!Array.isArray(remote.files)||remote.files.length!==3||!remote.files.every(f=>typeof f==='string'))throw Error('Different project or unsupported file. Choose a unique project name.')
+ }
+ if(!panel.isConnected||target!==p)return
+ const same=files=>remote&&files.every((v,i)=>v===remote.files[i])
+ if(!write){
+ if(!remote){msg.textContent='No remote copy yet. Push to create one.';return}
+ if(same(p.files)){p.remoteSha=sha;save();msg.textContent='Your files match GitHub.';return}
+ if(!confirm('Load the public GitHub copy? Your current files will be saved in local history. Only proceed if you trust this code.')){msg.textContent='Pull cancelled.';return}
+ p.history.unshift({name:'Before pull',files:[...p.files]})
+ p.files=remote.files;p.remoteSha=sha;p.history.unshift({name:'Pulled '+sha.slice(0,7),files:[...p.files]})
+ show();q('SyncMsg').textContent='Pulled from GitHub. Open the editor to preview.';return
+ }
+ if(same(p.files)){p.remoteSha=sha;save();msg.textContent='Already up to date.';return}
+ if(remote&&sha!==p.remoteSha&&(p.remoteSha||!same(starter)))throw Error('GitHub has different changes. Pull first. Your current files will be kept in history.')
+ if(!token){q('Auth').open=true;q('Token').focus();msg.textContent='Enter a token, then click Push again.';return}
+ if(!confirm('Publish all three files and the latest commit message publicly to '+repo+' / '+branch+' / '+path+'? Check for secrets first.')){msg.textContent='Push cancelled.';return}
+ const bytes=new TextEncoder().encode(JSON.stringify({name:p.name,files:p.files},null,2))
+ if(bytes.length>950000)throw Error('Project exceeds the 950 KB sync limit.')
+ const content=btoa(Array.from(bytes,x=>String.fromCharCode(x)).join(''))
+ const result=await fetch(url,{method:'PUT',credentials:'omit',redirect:'error',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({message:p.history[0].name,content,sha,branch})})
+ if(!result.ok)throw Error(result.status===409?'Remote changed. Pull before retrying.':'Push failed ('+result.status+'). Check repository permissions and token.')
+ const info=await result.json();target.remoteSha=info.content.sha
+ if(root.isConnected)save()
+ msg.textContent='Published commit '+info.commit.sha.slice(0,7)
+ }catch(e){msg.textContent=e.message}
+ finally{pull.disabled=false;push.disabled=!!changes}
+ }
+ pull.onclick=()=>run(false);push.onclick=()=>run(true)
+ }
+
  function git(){
  const last=p.history[0],changes=names.map((name,j)=>{
  if(p.files[j]===last.files[j])return ''
@@ -128,9 +183,10 @@ function open(){
  }
  return `<details open><summary>${name}</summary><pre>${esc(lines.join('\n'))}</pre></details>`
  }).join('')
- q('Work').innerHTML=`<div class="ilGrid"><section><h2>Working changes · main</h2><p>Practice commits locally. Nothing is sent to GitHub.</p>${changes||'<p>No changes yet. Edit your website first.</p>'}<button id="ilEdit">Open editor →</button>
- <form class="ilRow" id="ilCommit"><input required maxlength="100" aria-label="Commit message" placeholder="Describe your change"><button ${changes?'':'disabled'}>Commit</button></form></section>
- <section><h2>Commit history</h2><span>Restore a version to the editor. Your commit history stays intact.</span>${p.history.map((x,j)=>`<div class="ilRow"><strong>${esc(x.name)}</strong><button data-restore="${j}">Restore</button></div>`).join('')}<a href="https://github.com/" target="_blank" rel="noopener noreferrer">Open GitHub ↗</a></section></div>`
+ q('Work').innerHTML=`<div class="ilGrid"><section><h2>Local changes</h2><p>Commit here first. Push separately to publish the latest snapshot.</p>${changes||'<p>No changes yet. Edit your website first.</p>'}<button id="ilEdit">Open editor →</button>
+ <form class="ilRow" id="ilCommit"><input required maxlength="100" aria-label="Commit message" placeholder="Describe your change"><button ${changes?'':'disabled'}>Commit locally</button></form></section>
+ <section><h2>Local history</h2><span>Restore a version to the editor. Your commit history stays intact.</span>${p.history.map((x,j)=>`<div class="ilRow"><strong>${esc(x.name)}</strong><button data-restore="${j}">Restore</button></div>`).join('')}<a href="https://github.com/" target="_blank" rel="noopener noreferrer">Open GitHub ↗</a></section></div>`
+ sync(changes)
  q('Edit').onclick=()=>{p.tab=0;show()}
  q('Commit').onsubmit=e=>{e.preventDefault();const name=e.target.elements[0].value.trim();if(changes&&name){p.history.unshift({name,files:[...p.files]});show()}}
  root.querySelectorAll('[data-restore]').forEach(x=>x.onclick=()=>{if(changes&&!confirm('Replace uncommitted edits with this version?'))return;p.files=[...p.history[+x.dataset.restore].files];p.tab=0;show()})
