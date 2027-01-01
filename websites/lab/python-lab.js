@@ -10,12 +10,12 @@ const pythonLab=(()=>{
   let file=files.find(x=>x.id===active)||files[0]||fresh()
   function fresh(){return {id:uid(),name:'Experiment '+(files.length+1),code:'print("Hello, Python!")\n',output:'',lines:'',chat:''}}
   $('#page').innerHTML=`<section id="pythonLab">
-   <div class="pyTop"><div><button data-do="go" data-id="library">← Library</button><h1>Python Lab</h1></div>
+   <div class="pyBar"><div class="pyScroll"><div class="pyTop"><div><button data-do="go" data-id="library">← Library</button><h1>Python Lab</h1></div>
    <div><select id="pyFiles" aria-label="Saved experiments"></select><button id="pyNew">＋ New</button><button id="pyImport">Import .py</button><input id="pyUpload" type="file" accept=".py,.txt" hidden></div></div>
    <div class="pySplit"><a id="pyChatOpen" title="Right-click and choose Open link in split view in Chrome" target="_self" rel="noreferrer" href="https://chatgpt.com/">ChatGPT →</a><button id="pyFocus" aria-pressed="false">Hide tools</button></div>
-   <div class="pyLayout">
+   <div class="pyTools"><input id="pyName" aria-label="Experiment name" maxlength="70"><span id="pySaveState" role="status"></span><button id="pySave">Save</button><button id="pyDownload" aria-label="Download Python file" title="Download .py">↓ .py</button></div></div><button id="pyRun">▶ Run</button></div><div class="pyLayout">
     <div class="pyStudio">
-     <div class="pyTools"><input id="pyName" aria-label="Experiment name" maxlength="70"><span id="pySaveState" role="status"></span><button id="pySave">Save</button><button id="pyDownload" aria-label="Download Python file" title="Download .py">↓ .py</button><button id="pyRun">▶ Run</button></div>
+     
      <div class="pyEditor"><textarea id="pySource" aria-label="Python code" spellcheck="false"></textarea></div>
      <details id="pyInputs"><summary>Program input <span>For input() · one answer per line</span></summary><textarea id="pyLines" rows="3" placeholder="Type answers here before running" aria-label="Program input"></textarea></details>
      <div class="pyConsole"><strong>Output</strong><span id="pyStatus" role="status"></span><input id="pySize" type="range" min="12" max="45" value="23" aria-label="Output height" title="Adjust output height"><button id="pyClear">Clear</button></div>

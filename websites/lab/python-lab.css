@@ -98,3 +98,20 @@ body.pythonOpen #page{padding-top:6px}
 }
 @media(max-width:850px){.pyLayout{grid-template-columns:minmax(0,1fr)}.pyTools{gap:5px;padding:8px}.pyTools button{padding:8px}.pyTop{gap:10px}#pySaveState{order:5}#pythonLab h1{font-size:27px}.pyEditor .CodeMirror{font-size:14px}.pyMeta{font-size:11px}}
 
+
+#pythonLab,#pythonLab.pyFocused{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+#pythonLab .pyFocused .pyStudio,.pyFocused .pyLayout .pyStudio{grid-template-rows:minmax(145px,1fr) auto auto auto}
+.pyBar,.pyScroll{display:flex;align-items:center;gap:5px;min-width:0;white-space:nowrap}
+.pyScroll{flex:1;overflow-x:auto;scrollbar-width:thin}
+#pythonLab .pyBar :is(.pyTop,.pyTop>div,.pySplit,.pyTools){flex-wrap:nowrap;flex-shrink:0;gap:4px;padding:0}
+#pythonLab .pyBar .pyTools{margin-left:auto}
+.pyBar :is(#pyName,#pySave,#pyDownload){background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:8px}
+.pyBar #pyName{width:125px;flex:none}
+.pyBar #pySaveState{color:var(--muted)}
+.pyBar #pyRun{flex:none;padding:5px 12px;min-width:66px}
+@media(max-width:1100px){
+ #pythonLab .pyBar h1,.pyBar #pySaveState{display:none}
+ #pythonLab .pyBar :is(button,select,a,input){padding:4px 6px;font-size:12px}
+ .pyBar #pyName{width:96px}
+ #pythonLab .pyBar #pyFiles{max-width:108px}
+}
