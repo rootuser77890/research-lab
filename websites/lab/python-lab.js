@@ -9,10 +9,10 @@ const pythonLab=(()=>{
   active=history.state?.pythonExperiment||active
   let file=files.find(x=>x.id===active)||files[0]||fresh()
   function fresh(){return {id:uid(),name:'Experiment '+(files.length+1),code:'print("Hello, Python!")\n',output:'',lines:'',chat:''}}
-  $('#page').innerHTML=`<section id="pythonLab">
+  $('#page').innerHTML=`<section id="pythonLab" class="pyFocused">
    <div class="pyBar"><div class="pyScroll"><div class="pyTop"><div><button data-do="go" data-id="library">← Library</button><h1>Python Lab</h1></div>
    <div><select id="pyFiles" aria-label="Saved experiments"></select><button id="pyNew">＋ New</button><button id="pyImport">Import .py</button><input id="pyUpload" type="file" accept=".py,.txt" hidden></div></div>
-   <div class="pySplit"><a id="pyChatOpen" title="Right-click and choose Open link in split view in Chrome" target="_self" rel="noreferrer" href="https://chatgpt.com/">ChatGPT →</a><button id="pyFocus" aria-pressed="false">Hide tools</button></div>
+   <div class="pySplit"><a id="pyChatOpen" title="Right-click and choose Open link in split view in Chrome" target="_self" rel="noreferrer" href="https://chatgpt.com/">ChatGPT →</a><button id="pyHistory" popovertarget="pyChats">Chats</button></div>
    <div class="pyTools"><input id="pyName" aria-label="Experiment name" maxlength="70"><span id="pySaveState" role="status"></span><button id="pySave">Save</button><button id="pyDownload" aria-label="Download Python file" title="Download .py">↓ .py</button></div></div><button id="pyRun">▶ Run</button></div><div class="pyLayout">
     <div class="pyStudio">
      
@@ -22,18 +22,16 @@ const pythonLab=(()=>{
      <pre id="pyResult" tabindex="0" aria-live="polite"></pre>
      <div class="pyMeta">Python in your browser · Ctrl + Enter to run · Stop resets Python</div>
     </div>
-    <section class="pyChat" aria-label="ChatGPT companion">
-     <small>LEARNING COMPANION</small><h2>ChatGPT</h2>
-     <p>Type directly in ChatGPT in split view, or prepare a question here and paste it into your chat.</p>
-     <button id="pyBeside">Open in a side window ↗</button>
-     <details><summary>Use an existing chat</summary><label>ChatGPT conversation link<input id="pyLink" type="url" placeholder="https://chatgpt.com/c/…"></label><button id="pyConnect">Save link</button></details>
-     <label for="pyQuestion">Your question</label>
-     <textarea id="pyQuestion" rows="4" placeholder="What would you like to try?"></textarea>
-     <div class="pyPrompts"><button>Explain my code</button><button>Help me fix this error</button><button>Give me a hint</button></div>
-     <div class="pyChecks"><label><input id="pyCode" type="checkbox"> Include code</label><label><input id="pyOutput" type="checkbox"> Include output</label></div>
-     <button id="pyCopy">Copy question</button><span id="pyFeedback" role="status"></span>
-     <textarea id="pyManual" aria-label="Copy manually" readonly hidden></textarea>
-     <p class="pyPrivacy">Only paste what you want to share. Leave passwords and private data out of your experiments and chats.</p>
+    <section id="pyChats" popover aria-label="Saved ChatGPT chats">
+     <div><strong>Saved chats</strong><button popovertarget="pyChats" popovertargetaction="hide" aria-label="Close chats">×</button></div>
+     <p>Save a conversation link to reopen its history in ChatGPT. Links are available across your Python experiments.</p>
+     <div id="pyChatList"></div>
+     <form id="pyChatForm">
+      <label>Chat name<input id="pyChatName" maxlength="80" placeholder="Optional"></label>
+      <label>Conversation link<input id="pyLink" type="url" required placeholder="https://chatgpt.com/c/…"></label>
+      <button class="primary">Save chat</button> <a id="pyNewChat" href="https://chatgpt.com/">New chat ↗</a>
+     </form>
+     <span id="pyFeedback" role="status"></span>
     </section>
    </div>
   </section>`
@@ -54,9 +52,7 @@ const pythonLab=(()=>{
    $('#pyName').value=f.name;editor.setValue(f.code);editor.clearHistory()
    $('#pyLines').value=f.lines||'';$('#pyInputs').open=!!f.lines
    result.textContent=f.output||hint;status.textContent=f.output?(f.stale?'Earlier output · run again':'Last run'):'Ready to run'
-   $('#pyLink').value=f.chat||'';chatLink()
-   $('#pyQuestion').value='';feedback.textContent='';$('#pyManual').hidden=true
-   $('#pyCode').checked=$('#pyOutput').checked=false
+   $('#pyChatForm').reset();feedback.textContent='';chatLink()
    state.textContent=files.includes(f)?'In library':'New'
    list();loading=false;dirty=false
   }
@@ -163,17 +159,6 @@ const pythonLab=(()=>{
    history.replaceState({...history.state,pythonExperiment:file.id},'')
    location.assign(link.href)
   }
-  const narrow=matchMedia('(max-width: 1150px)')
-  function focusMode(hidden){
-   $('#pythonLab').classList.toggle('pyFocused',hidden)
-   $('#pyFocus').textContent=hidden?'Show tools':'Hide tools'
-   $('#pyFocus').setAttribute('aria-pressed',String(hidden))
-   editor.refresh()
-  }
-  const autoFocus=()=>focusMode(narrow.matches)
-  narrow.addEventListener('change',autoFocus)
-  $('#pyFocus').onclick=()=>focusMode(!$('#pythonLab').classList.contains('pyFocused'))
-  autoFocus()
   const size=$('#pySize')
   size.value=localStorage.getItem('python-output-height')||'23'
   size.oninput=()=>{
@@ -181,31 +166,44 @@ const pythonLab=(()=>{
    localStorage.setItem('python-output-height',size.value)
   }
   size.oninput()
-  $('#pyBeside').onclick=()=>{
-   const width=Math.min(540,screen.availWidth)
-   window.open($('#pyChatOpen').href,'_blank','popup,noopener,noreferrer,width='+width+',height='+Math.min(900,screen.availHeight)+',left='+(screen.availWidth-width)+',top=0')
+  $('#pyNewChat').onclick=$('#pyChatOpen').onclick
+  function historyLinks(){
+   const links=new Map()
+   for(const entry of [...(db.pythonChats||[]),...files.map(f=>({url:f.chat,name:f.name}))]){
+    if(!/^https:\/\/chatgpt\.com\/c\/[\w-]+\/?$/.test(entry.url))continue
+    const url=entry.url.replace(/\/$/,'')
+    if(!links.has(url))links.set(url,entry.name||'ChatGPT conversation')
+   }
+   return links
   }
-  $('#pyConnect').onclick=()=>{
-   const value=$('#pyLink').value.trim()
-   if(value&&!/^https:\/\/chatgpt\.com\/c\/[\w-]+\/?$/.test(value)){feedback.textContent='Use the address of a chat at chatgpt.com/c/…';return}
-   file.chat=value;chatLink();if(storeFile())feedback.textContent=value?'Chat linked to this experiment.':'Chat link removed.'
+  function drawHistory(){
+   const list=$('#pyChatList')
+   list.replaceChildren()
+   for(const [url,name] of historyLinks()){
+    const a=document.createElement('a')
+    a.href=url;a.textContent=name;a.title=url;a.rel='noreferrer'
+    a.onclick=$('#pyChatOpen').onclick
+    list.append(a)
+   }
+   if(!list.children.length)list.textContent='No saved links yet.'
   }
-  for(const b of document.querySelectorAll('.pyPrompts button'))b.onclick=()=>{
-   $('#pyQuestion').value=b.textContent+'.';$('#pyQuestion').focus()
-  }
-  $('#pyCopy').onclick=async()=>{
-   let question=$('#pyQuestion').value.trim()
-   if(!question){$('#pyQuestion').focus();feedback.textContent='Write a question or choose a suggestion.';return}
-   let text='I am a beginner using Python in a browser. Please explain in simple steps.\n'+question
-   if($('#pyCode').checked)text+='\n\nMy Python code:\n'+editor.getValue()
-   if($('#pyOutput').checked&&result.textContent!==hint)text+='\n\nOutput:\n'+result.textContent
-   const box=$('#pyManual');box.hidden=true
-   try{await navigator.clipboard.writeText(text);feedback.textContent='Copied. Paste into ChatGPT when ready.'}
-   catch{box.hidden=false;box.value=text;box.select();feedback.textContent='Copy the selected text and paste into ChatGPT.'}
+  $('#pyHistory').onclick=drawHistory
+  $('#pyChatForm').onsubmit=e=>{
+   e.preventDefault()
+   const url=$('#pyLink').value.trim().replace(/\/$/,'')
+   if(!/^https:\/\/chatgpt\.com\/c\/[\w-]+$/.test(url)){feedback.textContent='Use the conversation address from chatgpt.com/c/…';return}
+   const links=historyLinks()
+   const name=$('#pyChatName').value.trim()||links.get(url)||$('#pyName').value.trim()||'Python chat'
+   links.delete(url)
+   db.pythonChats=[{url,name},...Array.from(links,([url,name])=>({url,name}))]
+   file.chat=url
+   if(storeFile()){
+    chatLink();drawHistory();e.target.reset();feedback.textContent='Saved to your library.'
+   }else feedback.textContent='Could not save this link.'
   }
   const flush=()=>{if(dirty)storeFile()}
   window.addEventListener('pagehide',flush)
-  dispose=()=>{flush();narrow.removeEventListener('change',autoFocus);resize.disconnect();reset();window.removeEventListener('message',receive);window.removeEventListener('pagehide',flush);editor.toTextArea()}
+  dispose=()=>{flush();resize.disconnect();reset();window.removeEventListener('message',receive);window.removeEventListener('pagehide',flush);editor.toTextArea()}
   show(file)
  }
  return {open,close}
