@@ -142,6 +142,7 @@ async function connectLibrary(){
    baseline=structuredClone(row.library);revision=row.revision;
    db=row.library;
    persist=value=>{pending=structuredClone(value);flush()};
+   persist.hasUnsavedChanges=()=>!!pending;
    modal.close();
    openLibrary();
    status('Cloud library · saved');

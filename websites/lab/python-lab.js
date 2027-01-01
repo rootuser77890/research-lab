@@ -6,6 +6,7 @@ const pythonLab=(()=>{
   if($('#pythonLab'))return
   document.body.classList.add('pythonOpen')
   const files=db.pythonExperiments||[]
+  active=history.state?.pythonExperiment||active
   let file=files.find(x=>x.id===active)||files[0]||fresh()
   function fresh(){return {id:uid(),name:'Experiment '+(files.length+1),code:'print("Hello, Python!")\n',output:'',lines:'',chat:''}}
   $('#page').innerHTML=`<section id="pythonLab">
@@ -22,8 +23,8 @@ const pythonLab=(()=>{
     </div>
     <section class="pyChat" aria-label="ChatGPT companion">
      <small>LEARNING COMPANION</small><h2>ChatGPT</h2>
-     <p>Keep ChatGPT open while you code. Write a question here, copy it, then paste it into your chat.</p>
-     <a id="pyChatOpen" target="_blank" rel="noopener noreferrer" href="https://chatgpt.com/">Open ChatGPT ↗</a>
+     <p>Copy your question, then open ChatGPT in this tab. Use your browser’s Back button to return to your code.</p>
+     <a id="pyChatOpen" target="_self" rel="noreferrer" href="https://chatgpt.com/">Open ChatGPT →</a>
      <button id="pyBeside">Open in a side window ↗</button>
      <details><summary>Use an existing chat</summary><label>ChatGPT conversation link<input id="pyLink" type="url" placeholder="https://chatgpt.com/c/…"></label><button id="pyConnect">Save link</button></details>
      <label for="pyQuestion">Your question</label>
@@ -145,7 +146,22 @@ const pythonLab=(()=>{
    const link=$('#pyChatOpen')
    const valid=/^https:\/\/chatgpt\.com\/c\/[\w-]+\/?$/.test(file.chat)
    link.href=valid?file.chat:'https://chatgpt.com/'
-   link.textContent=valid?'Continue in ChatGPT ↗':'Open ChatGPT ↗'
+   link.textContent=valid?'Continue in ChatGPT →':'Open ChatGPT →'
+  }
+  $('#pyChatOpen').onclick=async e=>{
+   if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return
+   e.preventDefault()
+   const link=e.currentTarget,selected=file
+   if(busy)return toast('Finish or stop Python before leaving this tab.')
+   if(dirty&&!storeFile())return toast('Save your experiment before leaving.')
+   if(persist.hasUnsavedChanges?.()){
+    toast('Waiting for cloud save…')
+    for(let i=0;i<80&&persist.hasUnsavedChanges();i++)await new Promise(resolve=>setTimeout(resolve,100))
+   }
+   if(!link.isConnected||selected!==file||busy)return
+   if(dirty||persist.hasUnsavedChanges?.())return toast('Changes are still unsaved. Check sync and try again.')
+   history.replaceState({...history.state,pythonExperiment:file.id},'')
+   location.assign(link.href)
   }
   $('#pyBeside').onclick=()=>{
    const width=Math.min(540,screen.availWidth)
